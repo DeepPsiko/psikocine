@@ -73,6 +73,13 @@ export const saturdayEventSchema = z.object({
   notes: z.string().optional(),
 });
 
+export const directSaturdayEventSchema = z.object({
+  title: z.string().min(3, "Título obligatorio"),
+  date: z.string().min(1, "Fecha obligatoria"),
+  movieId: z.string().min(1, "Selecciona una película"),
+  notes: z.string().optional(),
+});
+
 export const candidateSchema = z.object({
   movieId: z.string().min(1, "Selecciona una película"),
 });

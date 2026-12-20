@@ -103,7 +103,9 @@ export default async function SaturdayHistoryPage() {
                     </div>
 
                     <span className="text-xs text-slate-500 font-semibold self-start sm:self-auto">
-                      {ev.votes.length} {ev.votes.length === 1 ? "voto emitido" : "votos emitidos"}
+                      {ev.candidates.length === 0 && ev.votes.length === 0
+                        ? "Sin votación"
+                        : `${ev.votes.length} ${ev.votes.length === 1 ? "voto emitido" : "votos emitidos"}`}
                     </span>
                   </div>
 
@@ -158,7 +160,9 @@ export default async function SaturdayHistoryPage() {
 
                   <div className="pt-2 flex items-center justify-between text-xs border-t border-slate-800/80">
                     <span className="text-slate-500">
-                      Candidatas participantes: {ev.candidates.map((c) => c.movie.title).join(", ")}
+                      {ev.candidates.length > 0
+                        ? `Candidatas participantes: ${ev.candidates.map((c) => c.movie.title).join(", ")}`
+                        : "Película seleccionada directamente por administración"}
                     </span>
                     <Link
                       href={`/movies/${movie.id}`}

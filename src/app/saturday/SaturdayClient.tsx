@@ -110,6 +110,10 @@ export default function SaturdayClient({
   const isVotingActive =
     event.status === "VOTING" && new Date() < new Date(event.votingDeadline);
   const isFinished = event.status === "FINISHED" && event.winnerMovie;
+  const isDirectSelection =
+    isFinished &&
+    event.candidates.length === 0 &&
+    event.totalVotes === 0;
 
   const userVotedCandidate = event.candidates.find(
     (c) => c.id === event.userVotedCandidateId
@@ -172,7 +176,10 @@ export default function SaturdayClient({
             />
             <div className="space-y-4 text-center md:text-left flex-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/40">
-                <Trophy className="w-3.5 h-3.5 text-amber-400" /> PELÍCULA GANADORA DEL SÁBADO
+                <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                {isDirectSelection
+                  ? "PELÍCULA ELEGIDA PARA EL SÁBADO"
+                  : "PELÍCULA GANADORA DEL SÁBADO"}
               </span>
               <h2 className="text-3xl sm:text-5xl font-black text-white">
                 {event.winnerMovie!.title}
@@ -227,6 +234,7 @@ export default function SaturdayClient({
       )}
 
       {/* Candidates List with Voting Progress Bars */}
+      {!isDirectSelection && (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -352,6 +360,7 @@ export default function SaturdayClient({
           </div>
         )}
       </div>
+      )}
 
       {/* Propose Movie Modal */}
       <ProposeMovieModal

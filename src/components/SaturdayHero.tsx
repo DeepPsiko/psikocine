@@ -81,7 +81,7 @@ export default function SaturdayHero({ event }: SaturdayHeroProps) {
 
               {event.status === "FINISHED" && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                  <Trophy className="w-3.5 h-3.5" /> Ganador confirmado
+                  <Trophy className="w-3.5 h-3.5" /> Película confirmada
                 </span>
               )}
             </div>

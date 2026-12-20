@@ -186,6 +186,12 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ error: "Inicia sesión para crear eventos" }, { status: 401 });
     }
+    if (user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Solo administradores pueden crear convocatorias de sábado" },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json();
     const parsed = saturdayEventSchema.safeParse(body);

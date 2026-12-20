@@ -11,6 +11,12 @@ export async function POST(
     if (!user) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
+    if (user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Solo administradores pueden cerrar o asignar películas del sábado" },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json().catch(() => ({}));
     let selectedWinnerId = body.winnerMovieId;
@@ -26,6 +32,16 @@ export async function POST(
 
     if (!event) {
       return NextResponse.json({ error: "Evento no encontrado" }, { status: 404 });
+    }
+
+    if (selectedWinnerId) {
+      const winnerMovie = await prisma.movie.findUnique({
+        where: { id: selectedWinnerId },
+        select: { id: true },
+      });
+      if (!winnerMovie) {
+        return NextResponse.json({ error: "Película no encontrada" }, { status: 404 });
+      }
     }
 
     // If no winnerMovieId was manually provided, calculate candidate with most votes
@@ -56,7 +72,7 @@ export async function POST(
           data: {
             userId: u.id,
             title: "🏆 ¡Tenemos película para el sábado!",
-            message: `La votación ha concluido. La película ganadora es "${updated.winnerMovie.title}". ¡Prepara las palomitas! 🍿`,
+            message: `Se confirmó la película para el sábado: "${updated.winnerMovie.title}". ¡Prepara las palomitas! 🍿`,
             type: "WINNER",
             link: "/saturday",
           },

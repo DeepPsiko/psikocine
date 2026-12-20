@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -19,11 +19,13 @@ import {
   Lock,
   Unlock,
   Shield,
+  Vote,
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import UserAvatar from "@/components/UserAvatar";
 import { MovieItem, ReviewItem, SafeUser, SaturdayEventItem } from "@/types";
 import { formatDate } from "@/lib/utils";
+import MoviePicker from "./MoviePicker";
 
 interface AdminClientProps {
   stats: {
@@ -55,12 +57,23 @@ export default function AdminClient({
   const [reviews, setReviews] = useState(initialReviews);
   const [saturdays, setSaturdays] = useState(initialSaturdays);
 
+  // Keep local list in sync after router.refresh()
+  useEffect(() => {
+    setSaturdays(initialSaturdays);
+  }, [initialSaturdays]);
+
   // New Saturday Event form state
+  const [createMode, setCreateMode] = useState<"VOTING" | "DIRECT">("VOTING");
   const [newTitle, setNewTitle] = useState("");
   const [newDate, setNewDate] = useState("");
   const [newDeadline, setNewDeadline] = useState("");
   const [newNotes, setNewNotes] = useState("");
+  const [newDirectMovieId, setNewDirectMovieId] = useState<string | null>(null);
   const [creatingSaturday, setCreatingSaturday] = useState(false);
+
+  // Direct movie assignment on an existing Saturday event
+  const [directEventId, setDirectEventId] = useState<string | null>(null);
+  const [directMovieId, setDirectMovieId] = useState<string | null>(null);
 
   // Movie deletion
   const handleDeleteMovie = async (movieId: string, title: string) => {
@@ -141,21 +154,45 @@ export default function AdminClient({
     }
   };
 
-  // Close Saturday voting and declare winner
-  const handleFinishSaturday = async (saturdayId: string) => {
-    if (!confirm("¿Cerrar la votación y declarar la película con más votos como ganadora?")) {
+  // Close Saturday voting (optional manual winner) or assign a movie directly
+  const handleFinishSaturday = async (saturdayId: string, winnerMovieId?: string) => {
+    const confirmMessage = winnerMovieId
+      ? "¿Asignar esta película directamente como la película del sábado y cerrar la votación?"
+      : "¿Cerrar la votación y declarar la película con más votos como ganadora?";
+    if (!confirm(confirmMessage)) {
       return;
     }
 
     try {
       const res = await fetch(`/api/saturday/${saturdayId}/finish`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(winnerMovieId ? { winnerMovieId } : {}),
       });
       const data = await res.json();
       if (res.ok) {
-        toast("¡Votación cerrada y ganador anunciado con éxito!", "success");
+        const selectedMovie = winnerMovieId
+          ? movies.find((m) => m.id === winnerMovieId) || null
+          : null;
         setSaturdays((prev) =>
-          prev.map((s) => (s.id === saturdayId ? { ...s, status: "FINISHED" } : s))
+          prev.map((s) =>
+            s.id === saturdayId
+              ? {
+                  ...s,
+                  status: "FINISHED",
+                  winnerMovieId: selectedMovie ? selectedMovie.id : s.winnerMovieId,
+                  winnerMovie: selectedMovie ? selectedMovie : s.winnerMovie,
+                }
+              : s
+          )
+        );
+        setDirectEventId(null);
+        setDirectMovieId(null);
+        toast(
+          winnerMovieId
+            ? "¡Película asignada directamente al sábado!"
+            : "¡Votación cerrada y ganador anunciado con éxito!",
+          "success"
         );
         router.refresh();
       } else {
@@ -166,9 +203,86 @@ export default function AdminClient({
     }
   };
 
-  // Create new Saturday event
+  // Delete a Saturday event and its candidates/votes
+  const handleDeleteSaturday = async (saturdayId: string, title: string) => {
+    if (
+      !confirm(
+        `¿Estás seguro de que deseas eliminar permanentemente el sábado "${title}"? Se eliminarán también sus candidatas y votos. Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/saturday/${saturdayId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setSaturdays((prev) => prev.filter((s) => s.id !== saturdayId));
+        if (directEventId === saturdayId) {
+          setDirectEventId(null);
+          setDirectMovieId(null);
+        }
+        toast(`Sábado "${title}" eliminado`, "info");
+        router.refresh();
+      } else {
+        toast(data.error || "Error al eliminar sábado", "error");
+      }
+    } catch {
+      toast("Error de conexión al eliminar sábado", "error");
+    }
+  };
+
+  // Toggle the direct movie picker for an existing Saturday event
+  const toggleDirectPicker = (saturdayId: string) => {
+    setDirectEventId((prev) => (prev === saturdayId ? null : saturdayId));
+    setDirectMovieId(null);
+  };
+
+  // Create new Saturday event (with voting or direct movie)
   const handleCreateSaturday = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (createMode === "DIRECT") {
+      if (!newTitle || !newDate || !newDirectMovieId) {
+        toast("Completa el título, la fecha y selecciona una película", "error");
+        return;
+      }
+
+      try {
+        setCreatingSaturday(true);
+        const res = await fetch("/api/saturday/direct", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: newTitle,
+            date: newDate,
+            movieId: newDirectMovieId,
+            notes: newNotes,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          toast(data.error || "Error al programar película directa", "error");
+          return;
+        }
+
+        toast("¡Película programada para el sábado y usuarios notificados!", "success");
+        setNewTitle("");
+        setNewDate("");
+        setNewDirectMovieId(null);
+        setNewNotes("");
+        router.refresh();
+      } catch {
+        toast("Error de conexión al programar película directa", "error");
+      } finally {
+        setCreatingSaturday(false);
+      }
+      return;
+    }
+
     if (!newTitle || !newDate || !newDeadline) {
       toast("Por favor completa los campos requeridos", "error");
       return;
@@ -335,7 +449,7 @@ export default function AdminClient({
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-indigo-400" /> Acciones Rápidas de Administración
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <Link
                 href="/admin/movies/new"
                 className="p-4 bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-2xl transition-all group"
@@ -350,7 +464,10 @@ export default function AdminClient({
               </Link>
 
               <button
-                onClick={() => setActiveTab("SATURDAYS")}
+                onClick={() => {
+                  setActiveTab("SATURDAYS");
+                  setCreateMode("VOTING");
+                }}
                 className="p-4 bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-2xl transition-all group text-left"
               >
                 <Calendar className="w-5 h-5 text-rose-400 mb-1" />
@@ -359,6 +476,22 @@ export default function AdminClient({
                 </h4>
                 <p className="text-xs text-slate-400 mt-0.5">
                   Abre la convocatoria para el siguiente Sábado de Películas
+                </p>
+              </button>
+
+              <button
+                onClick={() => {
+                  setActiveTab("SATURDAYS");
+                  setCreateMode("DIRECT");
+                }}
+                className="p-4 bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-2xl transition-all group text-left"
+              >
+                <Film className="w-5 h-5 text-amber-400 mb-1" />
+                <h4 className="text-sm font-bold text-white group-hover:text-indigo-400">
+                  Película Directa
+                </h4>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Elige una película para el sábado sin necesidad de votación
                 </p>
               </button>
 
@@ -458,13 +591,65 @@ export default function AdminClient({
           {/* Create new Saturday Event */}
           <form
             onSubmit={handleCreateSaturday}
-            className="bg-psiko-card rounded-3xl p-6 border border-psiko-border space-y-4 shadow-xl"
+            className="bg-psiko-card rounded-3xl p-6 border border-psiko-border space-y-5 shadow-xl"
           >
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-indigo-400" /> Crear Nueva Convocatoria de Sábado
-            </h3>
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-indigo-400" />
+                {createMode === "DIRECT"
+                  ? "Programar Película Directa para el Sábado"
+                  : "Crear Nueva Convocatoria de Sábado"}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {createMode === "DIRECT"
+                  ? "Elige una película del catálogo y quedará confirmada para el sábado sin abrir votación."
+                  : "Abre una votación para que los miembros propongan candidatas y voten."}
+              </p>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Mode selector */}
+            <div className="inline-flex flex-wrap gap-2 p-1 bg-slate-900 border border-slate-800 rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setCreateMode("VOTING")}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                  createMode === "VOTING"
+                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-950/40"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Vote className="w-3.5 h-3.5" /> Con votación
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreateMode("DIRECT")}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                  createMode === "DIRECT"
+                    ? "bg-amber-500 text-black shadow-md shadow-amber-950/40"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <Film className="w-3.5 h-3.5" /> Película directa (sin votación)
+              </button>
+            </div>
+
+            {createMode === "DIRECT" &&
+              saturdays.some((s) => s.status === "VOTING" || s.status === "SCHEDULED") && (
+                <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                  <p>
+                    Hay una convocatoria activa. Si quieres reemplazarla por una película directa,
+                    usa el botón <strong>&quot;Elegir película directamente&quot;</strong> en ese evento
+                    o elimínalo primero.
+                  </p>
+                </div>
+              )}
+
+            <div
+              className={`grid grid-cols-1 gap-4 ${
+                createMode === "VOTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"
+              }`}
+            >
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-300">Título del Evento</label>
                 <input
@@ -488,17 +673,32 @@ export default function AdminClient({
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-300">Límite para Votar</label>
-                <input
-                  type="datetime-local"
-                  value={newDeadline}
-                  onChange={(e) => setNewDeadline(e.target.value)}
-                  required
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+              {createMode === "VOTING" && (
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-300">Límite para Votar</label>
+                  <input
+                    type="datetime-local"
+                    value={newDeadline}
+                    onChange={(e) => setNewDeadline(e.target.value)}
+                    required
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            {createMode === "DIRECT" && (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-300">
+                  Película que se verá el sábado <span className="text-rose-400">*</span>
+                </label>
+                <MoviePicker
+                  movies={movies}
+                  selectedMovieId={newDirectMovieId}
+                  onSelect={setNewDirectMovieId}
                 />
               </div>
-            </div>
+            )}
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-300">Notas / Mensaje para el grupo</label>
@@ -513,56 +713,155 @@ export default function AdminClient({
 
             <button
               type="submit"
-              disabled={creatingSaturday}
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-950/40 disabled:opacity-50 transition-colors"
+              disabled={creatingSaturday || (createMode === "DIRECT" && !newDirectMovieId)}
+              className={`px-5 py-2.5 text-white font-bold text-xs rounded-xl shadow-lg disabled:opacity-50 transition-colors ${
+                createMode === "DIRECT"
+                  ? "bg-amber-600 hover:bg-amber-500 shadow-amber-950/40"
+                  : "bg-indigo-600 hover:bg-indigo-500 shadow-indigo-950/40"
+              }`}
             >
-              {creatingSaturday ? "Creando..." : "Crear Convocatoria y Notificar"}
+              {creatingSaturday
+                ? "Creando..."
+                : createMode === "DIRECT"
+                ? "Programar Película Directa y Notificar"
+                : "Crear Convocatoria y Notificar"}
             </button>
           </form>
 
           {/* List of Saturday events */}
           <div className="bg-psiko-card rounded-3xl border border-psiko-border p-6 space-y-4">
-            <h3 className="text-base font-bold text-white">Eventos de Sábado Registrados</h3>
-            <div className="space-y-3">
-              {saturdays.map((s) => (
-                <div
-                  key={s.id}
-                  className="p-4 bg-slate-900/60 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-sm">{s.title}</span>
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                          s.status === "VOTING"
-                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                            : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                        }`}
-                      >
-                        {s.status}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Fecha: {formatDate(s.date)} · Candidatas: {s.candidates.length} · Votos: {s.totalVotes}
-                    </p>
-                    {s.winnerMovie && (
-                      <p className="text-xs text-amber-400 font-bold mt-1">
-                        🏆 Ganador: {s.winnerMovie.title}
-                      </p>
-                    )}
-                  </div>
+            <h3 className="text-base font-bold text-white">
+              Eventos de Sábado Registrados ({saturdays.length})
+            </h3>
 
-                  {s.status === "VOTING" && (
-                    <button
-                      onClick={() => handleFinishSaturday(s.id)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-colors"
+            {saturdays.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-8">
+                No hay sábados registrados todavía.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {saturdays.map((s) => {
+                  const isDirectSelection =
+                    s.status === "FINISHED" &&
+                    s.candidates.length === 0 &&
+                    !!s.winnerMovieId;
+                  const isPickerOpen = directEventId === s.id;
+
+                  return (
+                    <div
+                      key={s.id}
+                      className="p-4 bg-slate-900/60 rounded-2xl border border-slate-800 space-y-4"
                     >
-                      Cerrar Votación y Confirmar Ganador
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-white text-sm">{s.title}</span>
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                                s.status === "VOTING"
+                                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                                  : s.status === "FINISHED"
+                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                  : "bg-sky-500/20 text-sky-300 border border-sky-500/30"
+                              }`}
+                            >
+                              {s.status === "VOTING"
+                                ? "VOTACIÓN"
+                                : s.status === "FINISHED"
+                                ? "FINALIZADO"
+                                : "PROGRAMADO"}
+                            </span>
+                            {isDirectSelection && (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                Película directa
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-400 mt-1">
+                            Fecha: {formatDate(s.date)} · Candidatas: {s.candidates.length} · Votos: {s.totalVotes}
+                          </p>
+                          {s.winnerMovie && (
+                            <p className="text-xs text-amber-400 font-bold mt-1">
+                              {isDirectSelection ? "🎬 Película: " : "🏆 Ganador: "}
+                              {s.winnerMovie.title}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {s.status === "VOTING" && (
+                            <button
+                              onClick={() => handleFinishSaturday(s.id)}
+                              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-colors"
+                            >
+                              Cerrar Votación y Confirmar Ganador
+                            </button>
+                          )}
+
+                          {(s.status === "VOTING" || s.status === "SCHEDULED") && (
+                            <button
+                              onClick={() => toggleDirectPicker(s.id)}
+                              className={`px-4 py-2 font-bold text-xs rounded-xl border transition-colors flex items-center gap-1.5 ${
+                                isPickerOpen
+                                  ? "bg-indigo-600/20 border-indigo-500/50 text-indigo-300"
+                                  : "bg-slate-950/60 border-slate-700 text-slate-200 hover:border-indigo-500/50 hover:text-white"
+                              }`}
+                            >
+                              <Film className="w-3.5 h-3.5" />
+                              {isPickerOpen ? "Cancelar selección" : "Elegir película directamente"}
+                            </button>
+                          )}
+
+                          <button
+                            onClick={() => handleDeleteSaturday(s.id, s.title)}
+                            className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl border border-slate-800 hover:border-rose-500/30 transition-colors"
+                            title="Eliminar sábado"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isPickerOpen && (
+                        <div className="pt-4 border-t border-slate-800 space-y-3">
+                          <p className="text-xs text-slate-300">
+                            Selecciona la película que se verá este sábado. Se guardará como película
+                            confirmada sin esperar el resultado de la votación.
+                          </p>
+                          <MoviePicker
+                            movies={movies}
+                            selectedMovieId={directMovieId}
+                            onSelect={setDirectMovieId}
+                          />
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDirectEventId(null);
+                                setDirectMovieId(null);
+                              }}
+                              className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!directMovieId}
+                              onClick={() =>
+                                directMovieId && handleFinishSaturday(s.id, directMovieId)
+                              }
+                              className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-950/40 disabled:opacity-50 transition-all"
+                            >
+                              Asignar película y confirmar
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}
