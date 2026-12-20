@@ -14,7 +14,6 @@ import {
   Star,
   Sparkles,
 } from "lucide-react";
-import SaturdayCountdown from "@/components/SaturdayCountdown";
 import ProposeMovieModal from "@/components/ProposeMovieModal";
 import { useToast } from "@/components/Toast";
 import { SaturdayEventItem, SafeUser } from "@/types";
@@ -107,8 +106,7 @@ export default function SaturdayClient({
     );
   }
 
-  const isVotingActive =
-    event.status === "VOTING" && new Date() < new Date(event.votingDeadline);
+  const isVotingActive = event.status === "VOTING";
   const isFinished = event.status === "FINISHED" && event.winnerMovie;
   const isDirectSelection =
     isFinished &&
@@ -135,7 +133,11 @@ export default function SaturdayClient({
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1 flex items-center gap-2">
             <Calendar className="w-4 h-4 text-rose-400" />
-            <span>Fecha del evento: <strong className="text-slate-200">{formatDate(event.date)}</strong></span>
+            {event.status === "FINISHED" ? (
+              <span>Fecha del evento: <strong className="text-slate-200">{formatDate(event.date)}</strong></span>
+            ) : (
+              <span>La votación está abierta hasta que el administrador la cierre</span>
+            )}
           </p>
         </div>
 
@@ -228,7 +230,9 @@ export default function SaturdayClient({
           </div>
 
           <div className="shrink-0">
-            <SaturdayCountdown deadline={event.votingDeadline} onFinish={fetchEvent} />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-bold">
+              <Clock className="w-4 h-4" /> Abierta hasta que se cierre
+            </span>
           </div>
         </div>
       )}

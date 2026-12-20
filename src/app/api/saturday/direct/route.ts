@@ -25,24 +25,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const { title, date, movieId, notes } = parsed.data;
-
-    const eventDate = new Date(date);
-    if (isNaN(eventDate.getTime())) {
-      return NextResponse.json({ error: "Fecha inválida" }, { status: 400 });
-    }
+    const { title, movieId, notes } = parsed.data;
 
     const movie = await prisma.movie.findUnique({ where: { id: movieId } });
     if (!movie) {
       return NextResponse.json({ error: "Película no encontrada" }, { status: 404 });
     }
 
-    // Direct event: already finished with the chosen movie, no voting needed
+    // Direct event: already finished with the chosen movie, no voting needed.
+    // The date is saved automatically as today's date.
+    const now = new Date();
     const event = await prisma.saturdayEvent.create({
       data: {
         title,
-        date: eventDate,
-        votingDeadline: eventDate,
+        date: now,
+        votingDeadline: now,
         status: "FINISHED",
         winnerMovieId: movie.id,
         notes: notes || "",

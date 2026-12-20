@@ -68,14 +68,11 @@ export const replySchema = z.object({
 
 export const saturdayEventSchema = z.object({
   title: z.string().min(3, "Título obligatorio"),
-  date: z.string().min(1, "Fecha obligatoria"),
-  votingDeadline: z.string().min(1, "Fecha límite de votación obligatoria"),
   notes: z.string().optional(),
 });
 
 export const directSaturdayEventSchema = z.object({
   title: z.string().min(3, "Título obligatorio"),
-  date: z.string().min(1, "Fecha obligatoria"),
   movieId: z.string().min(1, "Selecciona una película"),
   notes: z.string().optional(),
 });

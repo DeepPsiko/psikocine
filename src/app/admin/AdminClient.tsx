@@ -65,8 +65,6 @@ export default function AdminClient({
   // New Saturday Event form state
   const [createMode, setCreateMode] = useState<"VOTING" | "DIRECT">("VOTING");
   const [newTitle, setNewTitle] = useState("");
-  const [newDate, setNewDate] = useState("");
-  const [newDeadline, setNewDeadline] = useState("");
   const [newNotes, setNewNotes] = useState("");
   const [newDirectMovieId, setNewDirectMovieId] = useState<string | null>(null);
   const [creatingSaturday, setCreatingSaturday] = useState(false);
@@ -157,8 +155,8 @@ export default function AdminClient({
   // Close Saturday voting (optional manual winner) or assign a movie directly
   const handleFinishSaturday = async (saturdayId: string, winnerMovieId?: string) => {
     const confirmMessage = winnerMovieId
-      ? "¿Asignar esta película directamente como la película del sábado y cerrar la votación?"
-      : "¿Cerrar la votación y declarar la película con más votos como ganadora?";
+      ? "¿Asignar esta película directamente como la película del sábado y cerrar la votación? La fecha de hoy quedará guardada como la fecha del sábado."
+      : "¿Cerrar la votación y declarar la película con más votos como ganadora? La fecha de hoy quedará guardada como la fecha del sábado.";
     if (!confirm(confirmMessage)) {
       return;
     }
@@ -245,8 +243,8 @@ export default function AdminClient({
     e.preventDefault();
 
     if (createMode === "DIRECT") {
-      if (!newTitle || !newDate || !newDirectMovieId) {
-        toast("Completa el título, la fecha y selecciona una película", "error");
+      if (!newTitle || !newDirectMovieId) {
+        toast("Completa el título y selecciona una película", "error");
         return;
       }
 
@@ -257,7 +255,6 @@ export default function AdminClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title: newTitle,
-            date: newDate,
             movieId: newDirectMovieId,
             notes: newNotes,
           }),
@@ -271,7 +268,6 @@ export default function AdminClient({
 
         toast("¡Película programada para el sábado y usuarios notificados!", "success");
         setNewTitle("");
-        setNewDate("");
         setNewDirectMovieId(null);
         setNewNotes("");
         router.refresh();
@@ -283,8 +279,8 @@ export default function AdminClient({
       return;
     }
 
-    if (!newTitle || !newDate || !newDeadline) {
-      toast("Por favor completa los campos requeridos", "error");
+    if (!newTitle) {
+      toast("Por favor completa el título del evento", "error");
       return;
     }
 
@@ -295,8 +291,6 @@ export default function AdminClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: newTitle,
-          date: newDate,
-          votingDeadline: newDeadline,
           notes: newNotes,
         }),
       });
@@ -309,8 +303,6 @@ export default function AdminClient({
 
       toast("¡Sábado de Películas creado y usuarios notificados!", "success");
       setNewTitle("");
-      setNewDate("");
-      setNewDeadline("");
       setNewNotes("");
       router.refresh();
     } catch {
@@ -602,8 +594,8 @@ export default function AdminClient({
               </h3>
               <p className="text-xs text-slate-400">
                 {createMode === "DIRECT"
-                  ? "Elige una película del catálogo y quedará confirmada para el sábado sin abrir votación."
-                  : "Abre una votación para que los miembros propongan candidatas y voten."}
+                  ? "Elige una película del catálogo y quedará confirmada sin abrir votación. La fecha se guardará automáticamente como el día de hoy."
+                  : "Abre una votación para que los miembros propongan candidatas y voten. No hay límite de tiempo: permanece abierta hasta que la cierres, y ese día se guardará como la fecha del sábado."}
               </p>
             </div>
 
@@ -645,46 +637,16 @@ export default function AdminClient({
                 </div>
               )}
 
-            <div
-              className={`grid grid-cols-1 gap-4 ${
-                createMode === "VOTING" ? "sm:grid-cols-3" : "sm:grid-cols-2"
-              }`}
-            >
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-300">Título del Evento</label>
-                <input
-                  type="text"
-                  placeholder="ej. Sábado de Películas #43"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  required
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-300">Fecha del Sábado (Noche)</label>
-                <input
-                  type="datetime-local"
-                  value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  required
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              {createMode === "VOTING" && (
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Límite para Votar</label>
-                  <input
-                    type="datetime-local"
-                    value={newDeadline}
-                    onChange={(e) => setNewDeadline(e.target.value)}
-                    required
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-              )}
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-300">Título del Evento</label>
+              <input
+                type="text"
+                placeholder="ej. Sábado de Películas #43"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                required
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+              />
             </div>
 
             {createMode === "DIRECT" && (
@@ -778,7 +740,10 @@ export default function AdminClient({
                             )}
                           </div>
                           <p className="text-xs text-slate-400 mt-1">
-                            Fecha: {formatDate(s.date)} · Candidatas: {s.candidates.length} · Votos: {s.totalVotes}
+                            {s.status === "FINISHED"
+                              ? `Fecha de cierre: ${formatDate(s.date)}`
+                              : "La fecha se guardará al cerrar el sábado"}{" "}
+                            · Candidatas: {s.candidates.length} · Votos: {s.totalVotes}
                           </p>
                           {s.winnerMovie && (
                             <p className="text-xs text-amber-400 font-bold mt-1">

@@ -202,13 +202,15 @@ export async function POST(req: Request) {
       );
     }
 
-    const { title, date, votingDeadline, notes } = parsed.data;
+    const { title, notes } = parsed.data;
+    const now = new Date();
 
     const event = await prisma.saturdayEvent.create({
       data: {
         title,
-        date: new Date(date),
-        votingDeadline: new Date(votingDeadline),
+        // Provisional: overwritten with the closing date when the admin finishes the voting
+        date: now,
+        votingDeadline: now,
         status: "VOTING",
         notes: notes || "",
       },

@@ -52,11 +52,15 @@ export async function POST(
       selectedWinnerId = sorted[0].movieId;
     }
 
+    // The day the Saturday is closed is saved as its date
+    const closedAt = new Date();
     const updated = await prisma.saturdayEvent.update({
       where: { id: params.id },
       data: {
         status: "FINISHED",
         winnerMovieId: selectedWinnerId || null,
+        date: closedAt,
+        votingDeadline: closedAt,
         notes: body.notes !== undefined ? body.notes : event.notes,
       },
       include: {

@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { Calendar, Film, Trophy, ArrowRight, Vote, Clock } from "lucide-react";
-import SaturdayCountdown from "./SaturdayCountdown";
 import { SaturdayEventItem } from "@/types";
 import { formatDate } from "@/lib/utils";
 
@@ -70,7 +69,9 @@ export default function SaturdayHero({ event }: SaturdayHeroProps) {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-500/30">
                 <Calendar className="w-3.5 h-3.5 text-rose-400" />
-                {formatDate(event.date)}
+                {event.status === "FINISHED"
+                  ? formatDate(event.date)
+                  : `Abierta el ${formatDate(event.date)}`}
               </span>
 
               {event.status === "VOTING" && (
@@ -109,14 +110,13 @@ export default function SaturdayHero({ event }: SaturdayHeroProps) {
               </div>
             )}
 
-            {/* Countdown when voting is active */}
+            {/* Open voting notice (no countdown) */}
             {event.status === "VOTING" && (
               <div className="pt-2">
-                <p className="text-xs font-semibold text-slate-400 mb-2 flex items-center gap-1.5">
+                <p className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-indigo-400" />
-                  La votación termina en:
+                  La votación permanece abierta hasta que el administrador la cierre.
                 </p>
-                <SaturdayCountdown deadline={event.votingDeadline} />
               </div>
             )}
 

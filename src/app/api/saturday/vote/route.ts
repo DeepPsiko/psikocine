@@ -26,13 +26,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "La votación no está activa actualmente" }, { status: 400 });
     }
 
-    if (new Date() > new Date(event.votingDeadline)) {
-      return NextResponse.json(
-        { error: "El tiempo límite para votar ha terminado" },
-        { status: 400 }
-      );
-    }
-
     const candidate = await prisma.saturdayCandidate.findUnique({
       where: { id: candidateId },
       include: { movie: true, proposedBy: true },
