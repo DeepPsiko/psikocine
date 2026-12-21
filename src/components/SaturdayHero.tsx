@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import {
   Film,
-  Trophy,
   ArrowRight,
   ArrowUpRight,
   Clock,
@@ -17,7 +16,6 @@ import { formatDuration } from "@/lib/utils";
 
 interface SaturdayHeroProps {
   event: SaturdayEventItem | null;
-  collageMovies?: MovieItem[];
   pastMovies?: PastMovie[];
 }
 
@@ -40,64 +38,6 @@ function getDateParts(dateInput: string) {
   const year = new Intl.DateTimeFormat("es-ES", { year: "numeric" }).format(date);
 
   return { day, month, year };
-}
-
-function TiltedPosterCollage({ movies }: { movies: MovieItem[] }) {
-  if (movies.length === 0) return null;
-
-  const [first, second, third] = movies;
-
-  return (
-    <div className="relative mx-auto h-[380px] w-[300px] shrink-0 sm:h-[440px] sm:w-[360px]">
-      <div className="absolute inset-8 rounded-full bg-indigo-600/20 blur-[80px]" />
-
-      {second && (
-        <div className="absolute right-0 top-0 z-10 w-[46%] max-w-[170px] rotate-6 overflow-hidden rounded-2xl border border-white/10 opacity-90 shadow-2xl">
-          <MoviePoster
-            src={second.poster}
-            title={second.title}
-            year={second.year}
-          />
-        </div>
-      )}
-
-      <div
-        className={`absolute top-6 z-20 w-[54%] max-w-[200px] -rotate-3 overflow-hidden rounded-2xl border-2 border-white/10 shadow-2xl shadow-black/70 ${
-          second ? "left-0" : "left-1/2 -translate-x-1/2"
-        }`}
-      >
-        <MoviePoster
-          src={first.poster}
-          title={first.title}
-          year={first.year}
-        />
-      </div>
-
-      {third && (
-        <div className="absolute bottom-0 right-3 z-30 w-[48%] max-w-[180px] -rotate-2 overflow-hidden rounded-2xl border-2 border-amber-500/40 shadow-2xl shadow-black/70">
-          <MoviePoster
-            src={third.poster}
-            title={third.title}
-            year={third.year}
-          />
-        </div>
-      )}
-
-      <div className="absolute bottom-6 left-0 z-40 flex items-center gap-2.5 rounded-2xl border border-psiko-border bg-psiko-card/95 px-3 py-2.5 shadow-2xl backdrop-blur-xl">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-400">
-          <Trophy className="h-4 w-4" />
-        </span>
-        <div>
-          <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
-            Nº1 del club
-          </p>
-          <p className="max-w-[120px] truncate text-[11px] font-black text-white">
-            {first.title}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function PastMoviesRail({ movies }: { movies: PastMovie[] }) {
@@ -170,81 +110,50 @@ function MoviePosterFeature({ movie }: { movie: MovieItem }) {
 
 export default function SaturdayHero({
   event,
-  collageMovies = [],
   pastMovies = [],
 }: SaturdayHeroProps) {
-  const showCollage = collageMovies.length > 0;
-
   if (!event) {
     return (
-      <div className="relative py-4 sm:py-6">
-        <div
-          className={`grid items-center gap-12 ${
-            showCollage ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""
-          }`}
-        >
-          <div
-            className={
-              showCollage ? "max-w-xl" : "mx-auto max-w-2xl text-center"
-            }
-          >
-            <div
-              className={`flex items-center gap-3.5 ${
-                showCollage ? "" : "justify-center"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className="h-px w-9 bg-gradient-to-r from-transparent to-amber-300/70"
-              />
-              <p className="font-serif text-[17px] italic leading-none text-amber-100/90">
-                Sábado de películas
+      <div className="relative overflow-hidden rounded-[28px]">
+        <div className="relative z-10 p-6 sm:p-10 lg:px-12 lg:py-11">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_520px] lg:items-center xl:gap-14">
+            <div className="min-w-0">
+              <h1 className="text-balance text-4xl font-black leading-[1.05] tracking-[-0.03em] text-white sm:text-5xl">
+                ¿Qué veremos este sábado?
+              </h1>
+              <p className="mt-4 max-w-xl text-pretty text-sm leading-relaxed text-slate-300/85 sm:text-[15px]">
+                No hay ninguna votación activa en este momento. Explora el
+                catálogo o repasa las películas de sábados anteriores.
               </p>
-              {!showCollage && (
-                <span
-                  aria-hidden="true"
-                  className="h-px w-9 bg-gradient-to-r from-amber-300/70 to-transparent"
-                />
-              )}
+
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link
+                  href="/movies"
+                  className="group inline-flex h-11 items-stretch overflow-hidden rounded-[10px] bg-amber-50 text-psiko-darker shadow-[0_14px_36px_-16px_rgba(234,179,8,0.55)] transition-all duration-300 hover:bg-white hover:shadow-[0_16px_40px_-14px_rgba(234,179,8,0.65)]"
+                >
+                  <span className="flex items-center pl-5 pr-4 text-[11.5px] font-bold uppercase leading-none tracking-[0.15em]">
+                    Explorar catálogo
+                  </span>
+                  <span className="flex w-10 items-center justify-center border-l border-dashed border-psiko-darker/30">
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+
+                <Link
+                  href="/saturday/history"
+                  className="group inline-flex h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 transition-colors duration-300 hover:text-slate-100"
+                >
+                  <History className="h-3.5 w-3.5 text-slate-500 transition-colors duration-300 group-hover:text-indigo-300" />
+                  <span className="relative">
+                    Historial de sábados
+                    <span className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-indigo-300/70 transition-transform duration-300 group-hover:scale-x-100" />
+                  </span>
+                </Link>
+              </div>
             </div>
 
-            <h2 className="mt-4 text-balance text-4xl font-black leading-[1.05] tracking-[-0.03em] text-white sm:text-5xl">
-              ¿Qué veremos el próximo sábado?
-            </h2>
-            <p className="mt-4 max-w-xl text-pretty text-sm leading-relaxed text-slate-400 sm:text-[15px]">
-              Aún no se ha programado el próximo evento de votación. Puedes
-              explorar el catálogo de películas o revisar las sesiones
-              anteriores.
-            </p>
-            <div
-              className={`mt-7 flex flex-wrap items-center gap-3 ${
-                showCollage ? "" : "justify-center"
-              }`}
-            >
-              <Link
-                href="/movies"
-                className="group inline-flex h-11 items-stretch overflow-hidden rounded-[10px] bg-amber-50 text-psiko-darker shadow-[0_14px_36px_-16px_rgba(234,179,8,0.45)] transition-all duration-300 hover:bg-white hover:shadow-[0_16px_40px_-14px_rgba(234,179,8,0.55)]"
-              >
-                <span className="flex items-center gap-2.5 pl-5 pr-4 text-[11.5px] font-bold uppercase leading-none tracking-[0.15em]">
-                  <Film className="h-3.5 w-3.5" />
-                  Explorar catálogo
-                </span>
-                <span className="flex w-10 items-center justify-center border-l border-dashed border-psiko-darker/30">
-                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-              <Link
-                href="/saturday/history"
-                className="group inline-flex h-11 items-center gap-2.5 rounded-[10px] border border-white/[0.12] bg-white/[0.04] pl-4 pr-4 text-[13px] font-semibold text-slate-100 backdrop-blur-sm transition-colors duration-300 hover:border-amber-200/40 hover:bg-white/[0.07]"
-              >
-                <History className="h-4 w-4 text-amber-200/90 transition-colors duration-300 group-hover:text-amber-100" />
-                <span>Ver historial de sábados</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-slate-500 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-200" />
-              </Link>
-            </div>
+            <PastMoviesRail movies={pastMovies} />
           </div>
-
-          {showCollage && <TiltedPosterCollage movies={collageMovies} />}
         </div>
       </div>
     );
@@ -455,10 +364,10 @@ export default function SaturdayHero({
                 href="/saturday/history"
                 className="group inline-flex h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 transition-colors duration-300 hover:text-slate-100"
               >
-                <History className="h-3.5 w-3.5 text-slate-500 transition-colors duration-300 group-hover:text-amber-200/90" />
+                <History className="h-3.5 w-3.5 text-slate-500 transition-colors duration-300 group-hover:text-indigo-300" />
                 <span className="relative">
                   Historial de sábados
-                  <span className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-amber-200/70 transition-transform duration-300 group-hover:scale-x-100" />
+                  <span className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-indigo-300/70 transition-transform duration-300 group-hover:scale-x-100" />
                 </span>
               </Link>
             </div>

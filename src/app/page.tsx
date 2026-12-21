@@ -27,9 +27,9 @@ function SectionHeader({
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="h-px w-7 bg-gradient-to-r from-transparent to-amber-300/70"
+              className="h-px w-7 bg-gradient-to-r from-transparent to-indigo-400/70"
             />
-            <p className="font-serif text-sm italic leading-none text-amber-100/80">
+            <p className="font-serif text-sm italic leading-none text-indigo-200/80">
               {eyebrow}
             </p>
           </div>
@@ -49,7 +49,7 @@ function SectionHeader({
           className="group inline-flex shrink-0 items-center gap-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-slate-400 transition-colors duration-300 hover:text-slate-100"
         >
           <span>{linkLabel}</span>
-          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] transition-colors duration-300 group-hover:border-amber-200/40 group-hover:bg-amber-200/10 group-hover:text-amber-100">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] transition-colors duration-300 group-hover:border-indigo-400/40 group-hover:bg-indigo-400/10 group-hover:text-indigo-200">
             <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
           </span>
         </Link>
@@ -294,12 +294,6 @@ export default async function HomePage() {
   // Recently added movies
   const recentMovies = [...allMovies].slice(0, 6);
 
-  // Only when there is no current Saturday event, show the tilted 3-poster collage
-  const collagePool = [...topRatedMovies, ...allMovies].filter(
-    (movie, index, arr) => arr.findIndex((m) => m.id === movie.id) === index
-  );
-  const collageMovies = saturdayEvent ? [] : collagePool.slice(0, 3);
-
   // 3. Fetch Recent Reviews
   const rawReviews = await prisma.review.findMany({
     where: { isHidden: false },
@@ -373,7 +367,7 @@ export default async function HomePage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
       {/* 1. Hero del próximo sábado */}
       <section>
-        <SaturdayHero event={saturdayEvent} collageMovies={collageMovies} pastMovies={pastMovies} />
+        <SaturdayHero event={saturdayEvent} pastMovies={pastMovies} />
       </section>
 
       {/* 2. Películas Populares */}

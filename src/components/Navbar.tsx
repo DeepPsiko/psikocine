@@ -17,7 +17,6 @@ import {
   LogIn,
   ChevronDown,
   Sparkles,
-  Plus,
 } from "lucide-react";
 import NotificationsDropdown from "./NotificationsDropdown";
 import UserAvatar from "./UserAvatar";
@@ -113,29 +112,38 @@ export default function Navbar({ initialUser }: NavbarProps) {
           {/* Logo */}
           <div className="flex items-center gap-8">
             <Link href="/" className="flex items-center group">
-              <span className="text-xl font-extrabold tracking-wide bg-gradient-to-r from-white via-indigo-100 to-indigo-400 bg-clip-text text-transparent group-hover:opacity-90 transition-opacity">
-                Psikos Club
+              <span
+                style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+                className="text-xl font-bold tracking-[-0.01em] text-white transition-opacity group-hover:opacity-90"
+              >
+                Psikos{" "}
+                <em className="font-normal italic text-indigo-300">Club</em>
               </span>
             </Link>
 
             {/* Desktop Navigation Links */}
-            <div className="hidden md:flex items-center space-x-1">
-              {navLinks.map((link) => {
+            <div className="hidden md:flex items-center gap-3.5">
+              {navLinks.map((link, index) => {
                 const isActive = pathname === link.href;
-                const Icon = link.icon;
                 return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                      isActive
-                        ? "text-indigo-400 bg-indigo-500/10 shadow-sm shadow-indigo-500/10 font-semibold"
-                        : "text-slate-300 hover:text-white hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 opacity-80" />
-                    {link.label}
-                  </Link>
+                  <React.Fragment key={link.href}>
+                    {index > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="h-[3px] w-[3px] rounded-full bg-slate-700"
+                      />
+                    )}
+                    <Link
+                      href={link.href}
+                      className={`text-[9.5px] font-bold uppercase tracking-[0.2em] transition-colors duration-200 ${
+                        isActive
+                          ? "text-indigo-200"
+                          : "text-slate-500 hover:text-slate-200"
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -145,14 +153,6 @@ export default function Navbar({ initialUser }: NavbarProps) {
           <div className="hidden md:flex items-center gap-3">
             {user ? (
               <>
-                <Link
-                  href="/movies/new"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-950/40 transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Agregar Película</span>
-                </Link>
-
                 <NotificationsDropdown />
 
                 <div className="relative" ref={userMenuRef}>
@@ -195,15 +195,6 @@ export default function Navbar({ initialUser }: NavbarProps) {
                         >
                           <UserIcon className="w-4 h-4 text-indigo-400" />
                           Mi Perfil
-                        </Link>
-
-                        <Link
-                          href="/movies/new"
-                          onClick={() => setIsUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 text-sm text-indigo-300 hover:text-indigo-200 hover:bg-indigo-500/10 rounded-xl transition-colors"
-                        >
-                          <Plus className="w-4 h-4 text-indigo-400" />
-                          Agregar Película
                         </Link>
 
                         <Link
@@ -326,15 +317,6 @@ export default function Navbar({ initialUser }: NavbarProps) {
                 >
                   <UserIcon className="w-4 h-4 text-indigo-400" />
                   Mi Perfil
-                </Link>
-
-                <Link
-                  href="/movies/new"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 text-sm text-indigo-400 font-semibold rounded-xl hover:bg-indigo-500/10"
-                >
-                  <Plus className="w-4 h-4" />
-                  Agregar Película
                 </Link>
 
                 <Link
