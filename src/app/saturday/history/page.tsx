@@ -2,8 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { History, Calendar, Star, Film, ArrowRight, Award } from "lucide-react";
-import { formatDate, formatDuration } from "@/lib/utils";
+import { Film, ArrowRight, Star } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Historial de Sábados — Psikos",
@@ -11,6 +10,14 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 0;
+
+const serif = { fontFamily: "Georgia, 'Times New Roman', serif" };
+
+function shortDate(date: Date) {
+  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" })
+    .format(date)
+    .replace(".", "");
+}
 
 export default async function SaturdayHistoryPage() {
   const events = await prisma.saturdayEvent.findMany({
@@ -24,7 +31,6 @@ export default async function SaturdayHistoryPage() {
         include: {
           genres: { include: { genre: true } },
           ratings: true,
-          reviews: { select: { id: true } },
         },
       },
       candidates: {
@@ -37,145 +43,166 @@ export default async function SaturdayHistoryPage() {
     },
   });
 
+  // Group sessions by the year of their date (events already come newest first)
+  const groups = new Map<string, typeof events>();
+  for (const ev of events) {
+    const year = String(new Date(ev.date).getFullYear());
+    const list = groups.get(year) ?? [];
+    list.push(ev);
+    groups.set(year, list);
+  }
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="pb-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <header className="flex flex-col gap-4 border-b border-white/[0.07] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">
-            ARCHIVO HISTÓRICO
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-black text-white mt-1 flex items-center gap-3">
-            <History className="w-8 h-8 text-indigo-400" />
+          <h1 className="text-3xl font-black tracking-[-0.025em] text-white sm:text-4xl">
             Historial de Sábados
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Cada sesión, cada debate y cada obra vista por la comunidad de Psikos.
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
+            Índice de proyecciones del club, agrupado por año.
           </p>
         </div>
 
         <Link
           href="/saturday"
-          className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-950/40 transition-opacity self-start sm:self-auto"
+          className="group inline-flex shrink-0 items-center gap-2 self-start border-b border-indigo-400/50 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-200 transition-colors hover:border-indigo-300 hover:text-white sm:self-auto"
         >
-          Próximo Sábado 🍿
+          Próximo sábado
+          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
         </Link>
-      </div>
+      </header>
 
       {events.length === 0 ? (
-        <div className="bg-psiko-card rounded-3xl p-12 border border-psiko-border text-center space-y-3">
-          <Film className="w-12 h-12 text-slate-600 mx-auto" />
-          <h3 className="text-base font-bold text-white">No hay sábados en el historial todavía</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Cuando se complete la primera votación y sesión, aparecerá registrada en esta cronología.
+        <div className="flex flex-col items-center py-20 text-center">
+          <Film className="h-10 w-10 text-slate-700" />
+          <h3 className="mt-4 text-base font-bold text-white">
+            No hay sábados en el historial todavía
+          </h3>
+          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500">
+            Cuando se complete la primera votación y sesión, aparecerá
+            registrada en esta cronología.
           </p>
         </div>
       ) : (
-        <div className="relative border-l-2 border-slate-800 ml-4 sm:ml-6 space-y-10 py-2">
-          {events.map((ev, idx) => {
-            const movie = ev.winnerMovie;
-            if (!movie) return null;
+        <div className="space-y-12">
+          {Array.from(groups.entries()).map(([year, yearEvents]) => (
+            <section key={year} className="flex gap-5 sm:gap-8">
+              {/* Year column */}
+              <div className="w-[70px] shrink-0 sm:w-[92px]">
+                <p
+                  style={serif}
+                  className="text-[34px] font-bold leading-[0.9] tracking-[-0.03em] text-white sm:text-[40px]"
+                >
+                  {year}
+                </p>
+                <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600">
+                  {yearEvents.length}{" "}
+                  {yearEvents.length === 1 ? "sesión" : "sesiones"}
+                </p>
+              </div>
 
-            const rList = movie.ratings || [];
-            const avg =
-              rList.length > 0
-                ? Number((rList.reduce((acc, curr) => acc + curr.value, 0) / rList.length).toFixed(1))
-                : 0;
+              {/* Sessions */}
+              <div className="min-w-0 flex-1">
+                {yearEvents.map((ev, index) => {
+                  const movie = ev.winnerMovie;
+                  if (!movie) return null;
 
-            return (
-              <div key={ev.id} className="relative pl-6 sm:pl-8 group">
-                {/* Timeline node icon */}
-                <div className="absolute -left-[17px] top-1.5 w-8 h-8 rounded-full bg-slate-900 border-2 border-indigo-500 flex items-center justify-center text-xs shadow-md group-hover:scale-110 transition-transform">
-                  <Award className="w-4 h-4 text-indigo-400" />
-                </div>
+                  const rList = movie.ratings || [];
+                  const avg =
+                    rList.length > 0
+                      ? Number(
+                          (
+                            rList.reduce((acc, curr) => acc + curr.value, 0) /
+                            rList.length
+                          ).toFixed(1)
+                        )
+                      : 0;
+                  const hasVoting = ev.candidates.length > 0 || ev.votes.length > 0;
 
-                {/* Event Card */}
-                <div className="bg-psiko-card rounded-3xl border border-psiko-border p-6 hover:border-psiko-borderLight transition-all shadow-xl space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
-                    <div>
-                      <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">
-                        {ev.title}
+                  return (
+                    <div
+                      key={ev.id}
+                      className="flex items-center gap-3 border-b border-white/[0.05] py-4 first:pt-0 last:border-0 sm:gap-4"
+                    >
+                      <span
+                        style={serif}
+                        className="w-5 shrink-0 text-center text-[11px] italic tabular-nums text-slate-600 sm:w-6"
+                      >
+                        {String(index + 1).padStart(2, "0")}
                       </span>
-                      <h3 className="text-lg font-black text-white flex items-center gap-2 mt-0.5">
-                        <Calendar className="w-4 h-4 text-rose-500" />
-                        {formatDate(ev.date)}
-                      </h3>
-                    </div>
-
-                    <span className="text-xs text-slate-500 font-semibold self-start sm:self-auto">
-                      {ev.candidates.length === 0 && ev.votes.length === 0
-                        ? "Sin votación"
-                        : `${ev.votes.length} ${ev.votes.length === 1 ? "voto emitido" : "votos emitidos"}`}
-                    </span>
-                  </div>
-
-                  {/* Movie Winner Preview */}
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                    <Link href={`/movies/${movie.id}`} className="shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={movie.poster}
-                        alt={movie.title}
-                        className="w-24 sm:w-28 aspect-[2/3] object-cover rounded-xl border border-slate-700 shadow-md group-hover:border-indigo-400 transition-colors"
-                      />
-                    </Link>
-
-                    <div className="space-y-2 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {movie.genres.map((g) => (
-                          <span
-                            key={g.genre.id}
-                            className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-900 text-slate-300 border border-slate-800"
-                          >
-                            {g.genre.name}
-                          </span>
-                        ))}
-                        <span className="text-xs text-slate-400 font-medium">
-                          {movie.year} · {formatDuration(movie.duration)}
-                        </span>
-                      </div>
 
                       <Link
                         href={`/movies/${movie.id}`}
-                        className="text-xl sm:text-2xl font-black text-white hover:text-indigo-400 transition-colors inline-block"
+                        className="shrink-0 overflow-hidden rounded-md ring-1 ring-white/10 transition-all duration-300 hover:ring-indigo-400/40"
+                        aria-label={`Ver ficha de ${movie.title}`}
                       >
-                        🎬 {movie.title}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={movie.poster}
+                          alt={movie.title}
+                          className="aspect-[2/3] w-9 object-cover transition-transform duration-500 hover:scale-[1.04] sm:w-10"
+                        />
                       </Link>
 
-                      <div className="flex items-center gap-3 text-xs">
-                        <div className="flex items-center gap-1 bg-amber-500/10 px-2.5 py-1 rounded-xl border border-amber-500/20 text-amber-400 font-bold">
-                          <Star className="w-3.5 h-3.5 fill-amber-400" />
-                          <span>{avg > 0 ? `${avg} / 5` : "Sin calificar"}</span>
-                        </div>
-                        <span className="text-slate-400">Dirigida por <strong>{movie.director}</strong></span>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/movies/${movie.id}`}
+                          style={serif}
+                          className="block truncate text-[15px] font-bold text-slate-100 transition-colors hover:text-indigo-300 sm:text-base"
+                        >
+                          {movie.title}
+                        </Link>
+                        <p className="mt-1 truncate text-[10.5px] text-slate-500">
+                          Dir. {movie.director}
+                          {movie.genres.length > 0 && (
+                            <>
+                              {" · "}
+                              {movie.genres
+                                .slice(0, 2)
+                                .map((g) => g.genre.name)
+                                .join(", ")}
+                            </>
+                          )}
+                          {" · "}
+                          {shortDate(new Date(ev.date))}
+                        </p>
+                        {ev.notes && (
+                          <p
+                            style={serif}
+                            className="mt-1 line-clamp-1 text-[11px] italic text-slate-600"
+                          >
+                            “{ev.notes}”
+                          </p>
+                        )}
                       </div>
 
-                      {ev.notes && (
-                        <p className="text-xs text-slate-400 italic bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
-                          &quot;{ev.notes}&quot;
+                      <div className="shrink-0 text-right">
+                        <p className="flex items-center justify-end gap-1 text-xs font-bold tabular-nums text-indigo-200/90">
+                          <Star
+                            className={`h-3 w-3 ${
+                              avg > 0
+                                ? "fill-indigo-300 text-indigo-300"
+                                : "text-slate-600"
+                            }`}
+                          />
+                          {avg > 0 ? avg.toFixed(1) : "—"}
                         </p>
-                      )}
+                        <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-slate-600">
+                          {hasVoting
+                            ? `${ev.votes.length} ${
+                                ev.votes.length === 1 ? "voto" : "votos"
+                              }`
+                            : "Sin votación"}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="pt-2 flex items-center justify-between text-xs border-t border-slate-800/80">
-                    <span className="text-slate-500">
-                      {ev.candidates.length > 0
-                        ? `Candidatas participantes: ${ev.candidates.map((c) => c.movie.title).join(", ")}`
-                        : "Película seleccionada directamente por administración"}
-                    </span>
-                    <Link
-                      href={`/movies/${movie.id}`}
-                      className="font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 group/link shrink-0 ml-2"
-                    >
-                      <span>Ver ficha</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover/link:translate-x-1 transition-transform" />
-                    </Link>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </section>
+          ))}
         </div>
       )}
     </div>
