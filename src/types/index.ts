@@ -1,6 +1,6 @@
 export type Role = "USER" | "ADMIN";
 
-export type SaturdayStatus = "SCHEDULED" | "VOTING" | "FINISHED";
+export type SaturdayStatus = "SCHEDULED" | "VOTING" | "FINISHED" | "ENDED";
 
 export interface SafeUser {
   id: string;

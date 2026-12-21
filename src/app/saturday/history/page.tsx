@@ -15,7 +15,7 @@ export const revalidate = 0;
 export default async function SaturdayHistoryPage() {
   const events = await prisma.saturdayEvent.findMany({
     where: {
-      status: "FINISHED",
+      status: { in: ["FINISHED", "ENDED"] },
       winnerMovieId: { not: null },
     },
     orderBy: { date: "desc" },

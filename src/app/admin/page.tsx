@@ -22,18 +22,7 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  // 1. Fetch Stats
-  const moviesCount = await prisma.movie.count();
-  const usersCount = await prisma.user.count();
-  const reviewsCount = await prisma.review.count();
-  const activeVotesCount = await prisma.saturdayEvent.count({
-    where: { status: "VOTING" },
-  });
-  const finishedSaturdaysCount = await prisma.saturdayEvent.count({
-    where: { status: "FINISHED" },
-  });
-
-  // 2. Fetch Movies
+  // 1. Fetch Movies
   const rawMovies = await prisma.movie.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -221,13 +210,6 @@ export default async function AdminPage() {
 
   return (
     <AdminClient
-      stats={{
-        moviesCount,
-        usersCount,
-        reviewsCount,
-        activeVotesCount,
-        finishedSaturdaysCount,
-      }}
       initialMovies={formattedMovies}
       initialUsers={formattedUsers}
       initialReviews={formattedReviews}

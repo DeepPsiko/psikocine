@@ -6,17 +6,57 @@ import SaturdayHero from "@/components/SaturdayHero";
 import MovieCard from "@/components/MovieCard";
 import ReviewCard from "@/components/ReviewCard";
 import UserAvatar from "@/components/UserAvatar";
-import {
-  Flame,
-  Star,
-  Sparkles,
-  MessageSquare,
-  Trophy,
-  ArrowRight,
-  TrendingUp,
-  Film,
-} from "lucide-react";
+import { ArrowRight, Film } from "lucide-react";
 import { MovieItem, SaturdayEventItem, ReviewItem } from "@/types";
+
+function SectionHeader({
+  eyebrow,
+  title,
+  href,
+  linkLabel,
+}: {
+  eyebrow?: string;
+  title: string;
+  href?: string;
+  linkLabel?: string;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-6 border-b border-white/[0.07] pb-4">
+      <div className="min-w-0">
+        {eyebrow && (
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="h-px w-7 bg-gradient-to-r from-transparent to-amber-300/70"
+            />
+            <p className="font-serif text-sm italic leading-none text-amber-100/80">
+              {eyebrow}
+            </p>
+          </div>
+        )}
+        <h2
+          className={`text-2xl font-black tracking-[-0.025em] text-white sm:text-[28px] ${
+            eyebrow ? "mt-2.5" : ""
+          }`}
+        >
+          {title}
+        </h2>
+      </div>
+
+      {href && linkLabel && (
+        <Link
+          href={href}
+          className="group inline-flex shrink-0 items-center gap-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-slate-400 transition-colors duration-300 hover:text-slate-100"
+        >
+          <span>{linkLabel}</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] transition-colors duration-300 group-hover:border-amber-200/40 group-hover:bg-amber-200/10 group-hover:text-amber-100">
+            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export const revalidate = 0; // Dynamic data
 
@@ -53,7 +93,7 @@ export default async function HomePage() {
   });
 
   if (!rawSaturday) {
-    rawSaturday = await prisma.saturdayEvent.findFirst({
+    const latestSaturday = await prisma.saturdayEvent.findFirst({
       orderBy: { date: "desc" },
       include: {
         winnerMovie: {
@@ -79,6 +119,11 @@ export default async function HomePage() {
         votes: true,
       },
     });
+
+    // Only keep showing the movie if the Saturday is still current (not ended)
+    if (latestSaturday && latestSaturday.status === "FINISHED") {
+      rawSaturday = latestSaturday;
+    }
   }
 
   let saturdayEvent: SaturdayEventItem | null = null;
@@ -167,6 +212,26 @@ export default async function HomePage() {
     };
   }
 
+  // Previous Saturday picks (shown in the hero while there is no confirmed movie)
+  const rawPastSaturdays = await prisma.saturdayEvent.findMany({
+    where: {
+      winnerMovieId: { not: null },
+      status: { in: ["FINISHED", "ENDED"] },
+      ...(rawSaturday ? { id: { not: rawSaturday.id } } : {}),
+    },
+    orderBy: { date: "desc" },
+    take: 10,
+    select: {
+      winnerMovie: {
+        select: { id: true, title: true, poster: true, year: true },
+      },
+    },
+  });
+
+  const pastMovies = rawPastSaturdays
+    .flatMap((s) => (s.winnerMovie ? [s.winnerMovie] : []))
+    .filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i);
+
   // 2. Fetch all movies with aggregated data
   const rawMovies = await prisma.movie.findMany({
     include: {
@@ -228,6 +293,12 @@ export default async function HomePage() {
 
   // Recently added movies
   const recentMovies = [...allMovies].slice(0, 6);
+
+  // Only when there is no current Saturday event, show the tilted 3-poster collage
+  const collagePool = [...topRatedMovies, ...allMovies].filter(
+    (movie, index, arr) => arr.findIndex((m) => m.id === movie.id) === index
+  );
+  const collageMovies = saturdayEvent ? [] : collagePool.slice(0, 3);
 
   // 3. Fetch Recent Reviews
   const rawReviews = await prisma.review.findMany({
@@ -302,32 +373,18 @@ export default async function HomePage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
       {/* 1. Hero del próximo sábado */}
       <section>
-        <SaturdayHero event={saturdayEvent} />
+        <SaturdayHero event={saturdayEvent} collageMovies={collageMovies} pastMovies={pastMovies} />
       </section>
 
       {/* 2. Películas Populares */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
-              <Flame className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white">Películas Populares</h2>
-              <p className="text-xs text-slate-400">Las más debatidas y votadas en Psikos</p>
-            </div>
-          </div>
+      <section className="space-y-7">
+        <SectionHeader
+          title="Películas Populares"
+          href="/movies?sort=most_voted"
+          linkLabel="Ver todas"
+        />
 
-          <Link
-            href="/movies?sort=most_voted"
-            className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 group"
-          >
-            <span>Ver todas</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {popularMovies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} />
           ))}
@@ -335,28 +392,14 @@ export default async function HomePage() {
       </section>
 
       {/* 3. Mejor calificadas */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
-              <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white">Mejor Calificadas</h2>
-              <p className="text-xs text-slate-400">Las obras maestras elegidas por el grupo</p>
-            </div>
-          </div>
+      <section className="space-y-7">
+        <SectionHeader
+          title="Mejor Calificadas"
+          href="/movies?sort=top_rated"
+          linkLabel="Ver ranking completo"
+        />
 
-          <Link
-            href="/movies?sort=top_rated"
-            className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 group"
-          >
-            <span>Ver ranking completo</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {topRatedMovies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} />
           ))}
@@ -364,28 +407,14 @@ export default async function HomePage() {
       </section>
 
       {/* 4. Agregadas recientemente */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white">Agregadas Recientemente</h2>
-              <p className="text-xs text-slate-400">Nuevas incorporaciones al catálogo</p>
-            </div>
-          </div>
+      <section className="space-y-7">
+        <SectionHeader
+          title="Agregadas Recientemente"
+          href="/movies?sort=newly_added"
+          linkLabel="Explorar catálogo"
+        />
 
-          <Link
-            href="/movies?sort=newly_added"
-            className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 group"
-          >
-            <span>Explorar catálogo</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {recentMovies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} />
           ))}
@@ -396,17 +425,7 @@ export default async function HomePage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Opiniones Recientes (2 cols) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
-                <MessageSquare className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-white">Opiniones Recientes</h2>
-                <p className="text-xs text-slate-400">Lo que dicen los miembros de Psikos</p>
-              </div>
-            </div>
-          </div>
+          <SectionHeader title="Opiniones Recientes" />
 
           <div className="space-y-4">
             {recentReviews.length === 0 ? (
@@ -428,6 +447,7 @@ export default async function HomePage() {
                   <ReviewCard
                     review={review}
                     currentUser={currentUser}
+                    flat
                   />
                 </div>
               ))
@@ -437,25 +457,13 @@ export default async function HomePage() {
 
         {/* Ranking de Psikos (1 col) */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
-                <Trophy className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-xl font-extrabold text-white">Ranking de Psikos</h2>
-                <p className="text-xs text-slate-400">Miembros más activos</p>
-              </div>
-            </div>
-            <Link
-              href="/rankings"
-              className="text-xs font-semibold text-indigo-400 hover:text-indigo-300"
-            >
-              Ver más
-            </Link>
-          </div>
+          <SectionHeader
+            title="Ranking de Psikos"
+            href="/rankings"
+            linkLabel="Ver más"
+          />
 
-          <div className="bg-psiko-card rounded-2xl p-4 border border-psiko-border divide-y divide-slate-800">
+          <div className="divide-y divide-white/[0.05]">
             {topUsers.map((u, i) => {
               const medals = ["🥇", "🥈", "🥉"];
               const medal = i < 3 ? medals[i] : `#${i + 1}`;
@@ -464,7 +472,7 @@ export default async function HomePage() {
                 <Link
                   key={u.id}
                   href={`/users/${u.username}`}
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-800/60 transition-colors group"
+                  className="group flex items-center justify-between rounded-xl px-3 py-3.5 transition-colors hover:bg-white/[0.03]"
                 >
                   <div className="flex items-center gap-3">
                     <span className="text-sm font-black text-slate-400 w-6 text-center">

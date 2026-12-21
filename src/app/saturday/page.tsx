@@ -46,7 +46,7 @@ export default async function SaturdayPage() {
   });
 
   if (!rawEvent) {
-    rawEvent = await prisma.saturdayEvent.findFirst({
+    const latestEvent = await prisma.saturdayEvent.findFirst({
       orderBy: { date: "desc" },
       include: {
         winnerMovie: {
@@ -72,6 +72,10 @@ export default async function SaturdayPage() {
         votes: true,
       },
     });
+
+    if (latestEvent && latestEvent.status === "FINISHED") {
+      rawEvent = latestEvent;
+    }
   }
 
   let event: SaturdayEventItem | null = null;

@@ -39,7 +39,7 @@ export async function GET() {
     });
 
     if (!event) {
-      event = await prisma.saturdayEvent.findFirst({
+      const latestEvent = await prisma.saturdayEvent.findFirst({
         orderBy: { date: "desc" },
         include: {
           winnerMovie: {
@@ -65,6 +65,10 @@ export async function GET() {
           votes: true,
         },
       });
+
+      if (latestEvent && latestEvent.status === "FINISHED") {
+        event = latestEvent;
+      }
     }
 
     if (!event) {

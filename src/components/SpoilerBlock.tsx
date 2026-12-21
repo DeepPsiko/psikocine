@@ -28,17 +28,17 @@ export default function SpoilerBlock({ content, hasSpoiler }: SpoilerBlockProps)
   }
 
   return (
-    <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 my-2 text-center flex flex-col items-center justify-center gap-2">
-      <div className="flex items-center gap-1.5 text-amber-400 font-bold text-xs uppercase tracking-wider">
-        <AlertTriangle className="w-4 h-4" />
-        <span>Contiene Spoilers</span>
+    <div className="my-2 rounded-xl border border-amber-200/15 bg-amber-200/[0.03] p-4 text-center flex flex-col items-center justify-center gap-2">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200/75">
+        <AlertTriangle className="h-3.5 w-3.5" />
+        <span>Contiene spoilers</span>
       </div>
-      <p className="text-xs text-slate-400 max-w-sm">
+      <p className="max-w-sm text-xs text-slate-500">
         Esta opinión contiene revelaciones importantes sobre la trama de la película.
       </p>
       <button
         onClick={() => setRevealed(true)}
-        className="mt-1 px-4 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-amber-500/40"
+        className="mt-1 flex items-center gap-1.5 rounded-lg border border-amber-200/20 bg-amber-200/[0.06] px-4 py-1.5 text-xs font-semibold text-amber-100/80 transition-colors hover:bg-amber-200/[0.1] hover:text-amber-50"
       >
         <Eye className="w-3.5 h-3.5" /> Mostrar contenido
       </button>

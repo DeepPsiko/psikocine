@@ -25,6 +25,7 @@ interface ReviewCardProps {
   review: ReviewItem;
   currentUser: SafeUser | null;
   showMovie?: boolean;
+  flat?: boolean;
   onReviewDeleted?: (id: string) => void;
   onReviewUpdated?: (updatedReview: ReviewItem) => void;
 }
@@ -33,6 +34,7 @@ export default function ReviewCard({
   review,
   currentUser,
   showMovie = false,
+  flat = false,
   onReviewDeleted,
   onReviewUpdated,
 }: ReviewCardProps) {
@@ -144,7 +146,13 @@ export default function ReviewCard({
   };
 
   return (
-    <div className="bg-psiko-card rounded-2xl p-5 border border-psiko-border">
+    <div
+      className={
+        flat
+          ? "pb-1"
+          : "bg-psiko-card rounded-2xl p-5 border border-psiko-border"
+      }
+    >
       {/* Movie Info Banner */}
       {showMovie && review.movie && (
         <Link
