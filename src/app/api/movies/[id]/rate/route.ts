@@ -41,12 +41,14 @@ export async function POST(
     });
 
     // Recalculate movie statistics
-    const allRatings = await prisma.rating.findMany({
+    const stats = await prisma.rating.aggregate({
       where: { movieId: params.id },
+      _count: { _all: true },
+      _sum: { value: true },
     });
 
-    const ratingCount = allRatings.length;
-    const totalScore = allRatings.reduce((acc, curr) => acc + curr.value, 0);
+    const ratingCount = stats._count._all;
+    const totalScore = stats._sum.value ?? 0;
     const averageRating = ratingCount > 0 ? Number((totalScore / ratingCount).toFixed(1)) : 0;
 
     return NextResponse.json({
@@ -78,12 +80,14 @@ export async function DELETE(
       },
     });
 
-    const allRatings = await prisma.rating.findMany({
+    const stats = await prisma.rating.aggregate({
       where: { movieId: params.id },
+      _count: { _all: true },
+      _sum: { value: true },
     });
 
-    const ratingCount = allRatings.length;
-    const totalScore = allRatings.reduce((acc, curr) => acc + curr.value, 0);
+    const ratingCount = stats._count._all;
+    const totalScore = stats._sum.value ?? 0;
     const averageRating = ratingCount > 0 ? Number((totalScore / ratingCount).toFixed(1)) : 0;
 
     return NextResponse.json({

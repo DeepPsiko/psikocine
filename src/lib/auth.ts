@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { SafeUser } from "@/types";
 
@@ -42,7 +43,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
-export async function getSessionUser(): Promise<SafeUser | null> {
+export const getSessionUser = cache(async (): Promise<SafeUser | null> => {
   try {
     const cookieStore = cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -76,7 +77,7 @@ export async function getSessionUser(): Promise<SafeUser | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function setSessionCookie(token: string) {
   const cookieStore = cookies();

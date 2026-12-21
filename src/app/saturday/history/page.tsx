@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { ratingSummary } from "@/lib/movie-select";
 import { Film, ArrowRight, Star } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -20,28 +21,39 @@ function shortDate(date: Date) {
 }
 
 export default async function SaturdayHistoryPage() {
-  const events = await prisma.saturdayEvent.findMany({
-    where: {
-      status: { in: ["FINISHED", "ENDED"] },
-      winnerMovieId: { not: null },
-    },
-    orderBy: { date: "desc" },
-    include: {
-      winnerMovie: {
-        include: {
-          genres: { include: { genre: true } },
-          ratings: true,
+  const [events, ratingStats] = await Promise.all([
+    prisma.saturdayEvent.findMany({
+      where: {
+        status: { in: ["FINISHED", "ENDED"] },
+        winnerMovieId: { not: null },
+      },
+      orderBy: { date: "desc" },
+      select: {
+        id: true,
+        date: true,
+        notes: true,
+        _count: { select: { candidates: true, votes: true } },
+        winnerMovie: {
+          select: {
+            id: true,
+            title: true,
+            poster: true,
+            director: true,
+            genres: {
+              select: { genre: { select: { name: true } } },
+            },
+          },
         },
       },
-      candidates: {
-        include: {
-          movie: { select: { id: true, title: true } },
-          votes: true,
-        },
-      },
-      votes: true,
-    },
-  });
+    }),
+    prisma.rating.groupBy({
+      by: ["movieId"],
+      _count: { _all: true },
+      _sum: { value: true },
+    }),
+  ]);
+
+  const ratingStatsByMovie = new Map(ratingStats.map((s) => [s.movieId, s]));
 
   // Group sessions by the year of their date (events already come newest first)
   const groups = new Map<string, typeof events>();
@@ -109,17 +121,11 @@ export default async function SaturdayHistoryPage() {
                   const movie = ev.winnerMovie;
                   if (!movie) return null;
 
-                  const rList = movie.ratings || [];
-                  const avg =
-                    rList.length > 0
-                      ? Number(
-                          (
-                            rList.reduce((acc, curr) => acc + curr.value, 0) /
-                            rList.length
-                          ).toFixed(1)
-                        )
-                      : 0;
-                  const hasVoting = ev.candidates.length > 0 || ev.votes.length > 0;
+                  const { averageRating: avg } = ratingSummary(
+                    ratingStatsByMovie.get(movie.id)
+                  );
+                  const totalVotes = ev._count.votes;
+                  const hasVoting = ev._count.candidates > 0 || totalVotes > 0;
 
                   return (
                     <div
@@ -191,8 +197,8 @@ export default async function SaturdayHistoryPage() {
                         </p>
                         <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-slate-600">
                           {hasVoting
-                            ? `${ev.votes.length} ${
-                                ev.votes.length === 1 ? "voto" : "votos"
+                            ? `${totalVotes} ${
+                                totalVotes === 1 ? "voto" : "votos"
                               }`
                             : "Sin votación"}
                         </p>

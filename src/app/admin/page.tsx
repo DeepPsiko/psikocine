@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { MOVIE_BASE_SELECT, mapMovieBase, ratingSummary } from "@/lib/movie-select";
 import AdminClient from "./AdminClient";
 import { MovieItem, SafeUser, SaturdayEventItem, ReviewItem } from "@/types";
 
@@ -22,49 +23,113 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  // 1. Fetch Movies
-  const rawMovies = await prisma.movie.findMany({
-    orderBy: { createdAt: "desc" },
-    include: {
-      genres: { include: { genre: true } },
-      ratings: true,
-      reviews: { select: { id: true } },
-    },
-  });
+  // Fetch all admin data in parallel with minimal selections
+  const [rawMovies, ratingStats, rawUsers, rawReviews, rawSaturdays] =
+    await Promise.all([
+      // 1. Movies
+      prisma.movie.findMany({
+        orderBy: { createdAt: "desc" },
+        select: {
+          ...MOVIE_BASE_SELECT,
+          _count: { select: { reviews: true } },
+        },
+      }),
+      prisma.rating.groupBy({
+        by: ["movieId"],
+        _count: { _all: true },
+        _sum: { value: true },
+      }),
+      // 2. Users (never select password)
+      prisma.user.findMany({
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          username: true,
+          email: true,
+          avatar: true,
+          bio: true,
+          role: true,
+          isBlocked: true,
+          createdAt: true,
+        },
+      }),
+      // 3. Reviews
+      prisma.review.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: {
+          id: true,
+          content: true,
+          hasSpoiler: true,
+          isHidden: true,
+          userId: true,
+          movieId: true,
+          createdAt: true,
+          user: {
+            select: { id: true, name: true, username: true, avatar: true, role: true },
+          },
+          movie: {
+            select: { title: true },
+          },
+          _count: { select: { likes: true } },
+          replies: {
+            select: {
+              id: true,
+              content: true,
+              userId: true,
+              reviewId: true,
+              createdAt: true,
+              user: { select: { id: true, name: true, username: true, avatar: true } },
+            },
+          },
+        },
+      }),
+      // 4. Saturdays
+      prisma.saturdayEvent.findMany({
+        orderBy: { date: "desc" },
+        select: {
+          id: true,
+          title: true,
+          date: true,
+          votingDeadline: true,
+          status: true,
+          winnerMovieId: true,
+          notes: true,
+          _count: { select: { votes: true } },
+          winnerMovie: {
+            select: MOVIE_BASE_SELECT,
+          },
+          candidates: {
+            select: {
+              id: true,
+              saturdayId: true,
+              movieId: true,
+              proposedById: true,
+              movie: { select: MOVIE_BASE_SELECT },
+              proposedBy: {
+                select: { id: true, name: true, username: true, avatar: true },
+              },
+              _count: { select: { votes: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+  const ratingStatsByMovie = new Map(ratingStats.map((s) => [s.movieId, s]));
 
   const formattedMovies: MovieItem[] = rawMovies.map((m) => {
-    const rCount = m.ratings.length;
-    const totalScore = m.ratings.reduce((acc, curr) => acc + curr.value, 0);
-    const averageRating = rCount > 0 ? Number((totalScore / rCount).toFixed(1)) : 0;
+    const { averageRating, ratingCount } = ratingSummary(
+      ratingStatsByMovie.get(m.id)
+    );
 
     return {
-      id: m.id,
-      title: m.title,
-      originalTitle: m.originalTitle,
-      year: m.year,
-      description: m.description,
-      poster: m.poster,
-      backdrop: m.backdrop,
-      duration: m.duration,
-      director: m.director,
-      cast: m.cast,
-      country: m.country,
-      trailerUrl: m.trailerUrl,
-      createdAt: m.createdAt.toISOString(),
-      genres: m.genres.map((g) => ({
-        id: g.genre.id,
-        name: g.genre.name,
-        slug: g.genre.slug,
-      })),
+      ...mapMovieBase(m),
       averageRating,
-      ratingCount: rCount,
-      reviewCount: m.reviews.length,
+      ratingCount,
+      reviewCount: m._count.reviews,
     };
-  });
-
-  // 3. Fetch Users
-  const rawUsers = await prisma.user.findMany({
-    orderBy: { createdAt: "desc" },
   });
 
   const formattedUsers: SafeUser[] = rawUsers.map((u) => ({
@@ -79,26 +144,6 @@ export default async function AdminPage() {
     createdAt: u.createdAt.toISOString(),
   }));
 
-  // 4. Fetch Reviews
-  const rawReviews = await prisma.review.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: {
-      user: {
-        select: { id: true, name: true, username: true, avatar: true, role: true },
-      },
-      movie: {
-        select: { title: true },
-      },
-      likes: true,
-      replies: {
-        include: {
-          user: { select: { id: true, name: true, username: true, avatar: true } },
-        },
-      },
-    },
-  });
-
   const formattedReviews = rawReviews.map((r) => ({
     id: r.id,
     content: r.content,
@@ -109,7 +154,7 @@ export default async function AdminPage() {
     movieTitle: r.movie.title,
     createdAt: r.createdAt.toISOString(),
     user: r.user,
-    likesCount: r.likes.length,
+    likesCount: r._count.likes,
     replies: r.replies.map((rep) => ({
       id: rep.id,
       content: rep.content,
@@ -120,36 +165,8 @@ export default async function AdminPage() {
     })),
   }));
 
-  // 5. Fetch Saturdays
-  const rawSaturdays = await prisma.saturdayEvent.findMany({
-    orderBy: { date: "desc" },
-    include: {
-      winnerMovie: {
-        include: {
-          genres: { include: { genre: true } },
-          ratings: true,
-        },
-      },
-      candidates: {
-        include: {
-          movie: {
-            include: {
-              genres: { include: { genre: true } },
-              ratings: true,
-            },
-          },
-          proposedBy: {
-            select: { id: true, name: true, username: true, avatar: true },
-          },
-          votes: true,
-        },
-      },
-      votes: true,
-    },
-  });
-
   const formattedSaturdays: SaturdayEventItem[] = rawSaturdays.map((s) => {
-    const totalVotes = s.votes.length;
+    const totalVotes = s._count.votes;
     return {
       id: s.id,
       title: s.title,
@@ -159,24 +176,7 @@ export default async function AdminPage() {
       winnerMovieId: s.winnerMovieId,
       winnerMovie: s.winnerMovie
         ? {
-            id: s.winnerMovie.id,
-            title: s.winnerMovie.title,
-            originalTitle: s.winnerMovie.originalTitle,
-            year: s.winnerMovie.year,
-            description: s.winnerMovie.description,
-            poster: s.winnerMovie.poster,
-            backdrop: s.winnerMovie.backdrop,
-            duration: s.winnerMovie.duration,
-            director: s.winnerMovie.director,
-            cast: s.winnerMovie.cast,
-            country: s.winnerMovie.country,
-            trailerUrl: s.winnerMovie.trailerUrl,
-            createdAt: s.winnerMovie.createdAt.toISOString(),
-            genres: s.winnerMovie.genres.map((g) => ({
-              id: g.genre.id,
-              name: g.genre.name,
-              slug: g.genre.slug,
-            })),
+            ...mapMovieBase(s.winnerMovie),
             averageRating: 0,
             ratingCount: 0,
           }
@@ -201,8 +201,9 @@ export default async function AdminPage() {
           })),
         },
         proposedBy: c.proposedBy,
-        votesCount: c.votes.length,
-        percentage: totalVotes > 0 ? Math.round((c.votes.length / totalVotes) * 100) : 0,
+        votesCount: c._count.votes,
+        percentage:
+          totalVotes > 0 ? Math.round((c._count.votes / totalVotes) * 100) : 0,
         rank: i + 1,
       })),
     };

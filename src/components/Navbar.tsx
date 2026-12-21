@@ -33,6 +33,11 @@ export default function Navbar({ initialUser }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  // The server already provides the session user on first render; avoid an
+  // immediate redundant /api/auth/me request for the current pathname.
+  const lastSyncedPathRef = useRef<string | null>(
+    initialUser !== undefined ? pathname : null
+  );
 
   // Synchronize auth state with server
   const fetchUser = useCallback(async () => {
@@ -53,7 +58,10 @@ export default function Navbar({ initialUser }: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    fetchUser();
+    if (lastSyncedPathRef.current !== pathname) {
+      lastSyncedPathRef.current = pathname;
+      fetchUser();
+    }
 
     const handleAuthChange = () => fetchUser();
     window.addEventListener("auth-changed", handleAuthChange);
@@ -149,12 +157,12 @@ export default function Navbar({ initialUser }: NavbarProps) {
             </div>
           </div>
 
-          {/* Right Section: Notifications & User or Login */}
-          <div className="hidden md:flex items-center gap-3">
-            {user ? (
-              <>
-                <NotificationsDropdown />
+          {/* Right Section: Notifications, User/Login (desktop) and Hamburger (mobile) */}
+          <div className="flex items-center gap-2 md:gap-3">
+            {user && <NotificationsDropdown />}
 
+            <div className="hidden md:flex items-center gap-3">
+              {user ? (
                 <div className="relative" ref={userMenuRef}>
                   <button
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
@@ -230,35 +238,34 @@ export default function Navbar({ initialUser }: NavbarProps) {
                     </div>
                   )}
                 </div>
-              </>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/login"
-                  className="px-4 py-2 text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 rounded-xl transition-colors flex items-center gap-1.5"
-                >
-                  <LogIn className="w-4 h-4" /> Iniciar Sesión
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-4 py-2 text-sm font-medium bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl shadow-lg shadow-indigo-950/40 transition-all duration-200"
-                >
-                  Unirse a Psikos
-                </Link>
-              </div>
-            )}
-          </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/login"
+                    className="px-4 py-2 text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800/60 rounded-xl transition-colors flex items-center gap-1.5"
+                  >
+                    <LogIn className="w-4 h-4" /> Iniciar Sesión
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="px-4 py-2 text-sm font-medium bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl shadow-lg shadow-indigo-950/40 transition-all duration-200"
+                  >
+                    Unirse a Psikos
+                  </Link>
+                </div>
+              )}
+            </div>
 
-          {/* Mobile Hamburger Button */}
-          <div className="flex items-center gap-2 md:hidden">
-            {user && <NotificationsDropdown />}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 text-slate-300 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
-              aria-label="Abrir menú"
-            >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6 text-indigo-400" />}
-            </button>
+            {/* Mobile Hamburger Button */}
+            <div className="flex md:hidden">
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="p-2 text-slate-300 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                aria-label="Abrir menú"
+              >
+                {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6 text-indigo-400" />}
+              </button>
+            </div>
           </div>
         </div>
       </div>

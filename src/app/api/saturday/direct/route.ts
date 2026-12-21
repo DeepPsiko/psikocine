@@ -27,7 +27,10 @@ export async function POST(req: Request) {
 
     const { title, movieId, notes } = parsed.data;
 
-    const movie = await prisma.movie.findUnique({ where: { id: movieId } });
+    const movie = await prisma.movie.findUnique({
+      where: { id: movieId },
+      select: { id: true, title: true },
+    });
     if (!movie) {
       return NextResponse.json({ error: "Película no encontrada" }, { status: 404 });
     }

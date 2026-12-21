@@ -15,6 +15,7 @@ export async function PUT(
 
     const review = await prisma.review.findUnique({
       where: { id: params.id },
+      select: { userId: true, movieId: true },
     });
 
     if (!review) {
@@ -34,51 +35,79 @@ export async function PUT(
       );
     }
 
-    const updated = await prisma.review.update({
-      where: { id: params.id },
-      data: {
-        content: parsed.data.content,
-        hasSpoiler: parsed.data.hasSpoiler,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            avatar: true,
-            role: true,
+    const [updated, userRating] = await Promise.all([
+      prisma.review.update({
+        where: { id: params.id },
+        data: {
+          content: parsed.data.content,
+          hasSpoiler: parsed.data.hasSpoiler,
+        },
+        select: {
+          id: true,
+          content: true,
+          hasSpoiler: true,
+          isHidden: true,
+          userId: true,
+          movieId: true,
+          createdAt: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              username: true,
+              avatar: true,
+              role: true,
+            },
+          },
+          _count: { select: { likes: true } },
+          likes: {
+            where: { userId: user.id },
+            select: { id: true },
+          },
+          replies: {
+            select: {
+              id: true,
+              content: true,
+              userId: true,
+              reviewId: true,
+              createdAt: true,
+              user: { select: { id: true, name: true, username: true, avatar: true } },
+            },
           },
         },
-        likes: true,
-        replies: {
-          include: {
-            user: { select: { id: true, name: true, username: true, avatar: true } },
+      }),
+      prisma.rating.findUnique({
+        where: {
+          userId_movieId: {
+            userId: user.id,
+            movieId: review.movieId,
           },
         },
-      },
-    });
-
-    const userRating = await prisma.rating.findUnique({
-      where: {
-        userId_movieId: {
-          userId: updated.userId,
-          movieId: updated.movieId,
-        },
-      },
-    });
+        select: { value: true },
+      }),
+    ]);
 
     return NextResponse.json({
       success: true,
       review: {
-        ...updated,
+        id: updated.id,
+        content: updated.content,
+        hasSpoiler: updated.hasSpoiler,
+        isHidden: updated.isHidden,
+        userId: updated.userId,
+        movieId: updated.movieId,
         createdAt: updated.createdAt.toISOString(),
+        user: updated.user,
         userRating: userRating?.value || null,
-        likesCount: updated.likes.length,
-        hasLiked: updated.likes.some((l) => l.userId === user.id),
+        likesCount: updated._count.likes,
+        hasLiked: updated.likes.length > 0,
         replies: updated.replies.map((r) => ({
-          ...r,
+          id: r.id,
+          content: r.content,
+          userId: r.userId,
+          reviewId: r.reviewId,
           createdAt: r.createdAt.toISOString(),
+          user: r.user,
         })),
       },
     });
@@ -100,6 +129,7 @@ export async function DELETE(
 
     const review = await prisma.review.findUnique({
       where: { id: params.id },
+      select: { userId: true },
     });
 
     if (!review) {

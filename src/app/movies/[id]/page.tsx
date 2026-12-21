@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { MOVIE_BASE_SELECT, mapMovieBase } from "@/lib/movie-select";
 import MovieDetailClient from "./MovieDetailClient";
 import { MovieItem, ReviewItem } from "@/types";
 
@@ -42,29 +43,51 @@ export default async function MovieDetailPage({
 
   const movie = await prisma.movie.findUnique({
     where: { id: params.id },
-    include: {
-      genres: {
-        include: { genre: true },
+    select: {
+      ...MOVIE_BASE_SELECT,
+      ratings: {
+        select: { userId: true, value: true },
       },
-      ratings: true,
       reviews: {
         where: { isHidden: false },
         orderBy: { createdAt: "desc" },
-        include: {
+        select: {
+          id: true,
+          content: true,
+          hasSpoiler: true,
+          isHidden: true,
+          userId: true,
+          movieId: true,
+          createdAt: true,
           user: {
             select: { id: true, name: true, username: true, avatar: true, role: true },
           },
-          likes: true,
+          _count: { select: { likes: true } },
+          likes: {
+            where: { userId: currentUser?.id ?? "__anonymous__" },
+            select: { id: true },
+          },
           replies: {
             orderBy: { createdAt: "asc" },
-            include: {
+            select: {
+              id: true,
+              content: true,
+              userId: true,
+              reviewId: true,
+              createdAt: true,
               user: { select: { id: true, name: true, username: true, avatar: true } },
             },
           },
         },
       },
-      favorites: currentUser ? { where: { userId: currentUser.id } } : false,
-      watchlists: currentUser ? { where: { userId: currentUser.id } } : false,
+      favorites: {
+        where: { userId: currentUser?.id ?? "__anonymous__" },
+        select: { id: true },
+      },
+      watchlists: {
+        where: { userId: currentUser?.id ?? "__anonymous__" },
+        select: { isWatched: true },
+      },
     },
   });
 
@@ -98,24 +121,7 @@ export default async function MovieDetailPage({
   const isWatched = currentUser ? movie.watchlists?.[0]?.isWatched || false : false;
 
   const initialMovie: MovieItem = {
-    id: movie.id,
-    title: movie.title,
-    originalTitle: movie.originalTitle,
-    year: movie.year,
-    description: movie.description,
-    poster: movie.poster,
-    backdrop: movie.backdrop,
-    duration: movie.duration,
-    director: movie.director,
-    cast: movie.cast,
-    country: movie.country,
-    trailerUrl: movie.trailerUrl,
-    createdAt: movie.createdAt.toISOString(),
-    genres: movie.genres.map((g) => ({
-      id: g.genre.id,
-      name: g.genre.name,
-      slug: g.genre.slug,
-    })),
+    ...mapMovieBase(movie),
     averageRating,
     ratingCount,
     ratingDistribution: distribution,
@@ -127,9 +133,7 @@ export default async function MovieDetailPage({
 
   const initialReviews: ReviewItem[] = movie.reviews.map((rev) => {
     const revUserRating = movie.ratings.find((r) => r.userId === rev.userId)?.value || null;
-    const hasLiked = currentUser
-      ? rev.likes.some((l) => l.userId === currentUser.id)
-      : false;
+    const hasLiked = currentUser ? rev.likes.length > 0 : false;
 
     return {
       id: rev.id,
@@ -141,7 +145,7 @@ export default async function MovieDetailPage({
       createdAt: rev.createdAt.toISOString(),
       user: rev.user,
       userRating: revUserRating,
-      likesCount: rev.likes.length,
+      likesCount: rev._count.likes,
       hasLiked,
       replies: rev.replies.map((rep) => ({
         id: rep.id,

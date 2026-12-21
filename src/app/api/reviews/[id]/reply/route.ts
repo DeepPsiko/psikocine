@@ -15,7 +15,11 @@ export async function POST(
 
     const review = await prisma.review.findUnique({
       where: { id: params.id },
-      include: { movie: true },
+      select: {
+        userId: true,
+        movieId: true,
+        movie: { select: { title: true } },
+      },
     });
 
     if (!review) {

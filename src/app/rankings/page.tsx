@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { MOVIE_BASE_SELECT, mapMovieBase, ratingSummary } from "@/lib/movie-select";
 import { MovieItem } from "@/types";
 import RankingsExplorer, { RankingGroup } from "./RankingsExplorer";
 
@@ -13,45 +14,34 @@ export const metadata: Metadata = {
 export const revalidate = 0;
 
 export default async function RankingsPage() {
-  const rawMovies = await prisma.movie.findMany({
-    include: {
-      genres: { include: { genre: true } },
-      ratings: true,
-      reviews: { select: { id: true } },
-      favorites: { select: { id: true } },
-    },
-  });
+  const [rawMovies, ratingStats] = await Promise.all([
+    prisma.movie.findMany({
+      select: {
+        ...MOVIE_BASE_SELECT,
+        _count: { select: { reviews: true, favorites: true } },
+      },
+    }),
+    prisma.rating.groupBy({
+      by: ["movieId"],
+      _count: { _all: true },
+      _sum: { value: true },
+    }),
+  ]);
+
+  const ratingStatsByMovie = new Map(ratingStats.map((s) => [s.movieId, s]));
 
   const movies: (MovieItem & { favoritesTotal: number })[] = rawMovies.map(
     (m) => {
-      const ratingCount = m.ratings.length;
-      const totalScore = m.ratings.reduce((acc, curr) => acc + curr.value, 0);
-      const averageRating =
-        ratingCount > 0 ? Number((totalScore / ratingCount).toFixed(1)) : 0;
+      const { averageRating, ratingCount } = ratingSummary(
+        ratingStatsByMovie.get(m.id)
+      );
 
       return {
-        id: m.id,
-        title: m.title,
-        originalTitle: m.originalTitle,
-        year: m.year,
-        description: m.description,
-        poster: m.poster,
-        backdrop: m.backdrop,
-        duration: m.duration,
-        director: m.director,
-        cast: m.cast,
-        country: m.country,
-        trailerUrl: m.trailerUrl,
-        createdAt: m.createdAt.toISOString(),
-        genres: m.genres.map((g) => ({
-          id: g.genre.id,
-          name: g.genre.name,
-          slug: g.genre.slug,
-        })),
+        ...mapMovieBase(m),
         averageRating,
         ratingCount,
-        reviewCount: m.reviews.length,
-        favoritesTotal: m.favorites.length,
+        reviewCount: m._count.reviews,
+        favoritesTotal: m._count.favorites,
       };
     }
   );

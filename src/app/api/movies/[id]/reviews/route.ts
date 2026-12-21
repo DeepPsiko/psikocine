@@ -24,34 +24,36 @@ export async function POST(
 
     const { content, hasSpoiler } = parsed.data;
 
-    const review = await prisma.review.create({
-      data: {
-        content,
-        hasSpoiler,
-        userId: user.id,
-        movieId: params.id,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            avatar: true,
-            role: true,
-          },
-        },
-      },
-    });
-
-    const userRating = await prisma.rating.findUnique({
-      where: {
-        userId_movieId: {
+    const [review, userRating] = await Promise.all([
+      prisma.review.create({
+        data: {
+          content,
+          hasSpoiler,
           userId: user.id,
           movieId: params.id,
         },
-      },
-    });
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              username: true,
+              avatar: true,
+              role: true,
+            },
+          },
+        },
+      }),
+      prisma.rating.findUnique({
+        where: {
+          userId_movieId: {
+            userId: user.id,
+            movieId: params.id,
+          },
+        },
+        select: { value: true },
+      }),
+    ]);
 
     return NextResponse.json({
       success: true,

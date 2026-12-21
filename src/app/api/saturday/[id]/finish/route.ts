@@ -23,9 +23,13 @@ export async function POST(
 
     const event = await prisma.saturdayEvent.findUnique({
       where: { id: params.id },
-      include: {
+      select: {
+        notes: true,
         candidates: {
-          include: { votes: true, movie: true },
+          select: {
+            movieId: true,
+            _count: { select: { votes: true } },
+          },
         },
       },
     });
@@ -47,7 +51,7 @@ export async function POST(
     // If no winnerMovieId was manually provided, calculate candidate with most votes
     if (!selectedWinnerId && event.candidates.length > 0) {
       const sorted = [...event.candidates].sort(
-        (a, b) => b.votes.length - a.votes.length
+        (a, b) => b._count.votes - a._count.votes
       );
       selectedWinnerId = sorted[0].movieId;
     }
@@ -70,16 +74,17 @@ export async function POST(
 
     // Notify all users about the winner
     if (updated.winnerMovie) {
+      const winnerTitle = updated.winnerMovie.title;
       const users = await prisma.user.findMany({ select: { id: true } });
-      for (const u of users) {
-        await prisma.notification.create({
-          data: {
+      if (users.length > 0) {
+        await prisma.notification.createMany({
+          data: users.map((u) => ({
             userId: u.id,
             title: "🏆 ¡Tenemos película para el sábado!",
-            message: `Se confirmó la película para el sábado: "${updated.winnerMovie.title}". ¡Prepara las palomitas! 🍿`,
+            message: `Se confirmó la película para el sábado: "${winnerTitle}". ¡Prepara las palomitas! 🍿`,
             type: "WINNER",
             link: "/saturday",
-          },
+          })),
         });
       }
     }

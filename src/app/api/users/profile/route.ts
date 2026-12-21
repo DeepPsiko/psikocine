@@ -25,6 +25,7 @@ export async function PUT(req: Request) {
     if (username.toLowerCase() !== user.username.toLowerCase()) {
       const existing = await prisma.user.findUnique({
         where: { username: username.toLowerCase() },
+        select: { id: true },
       });
       if (existing) {
         return NextResponse.json(
@@ -41,6 +42,17 @@ export async function PUT(req: Request) {
         username: username.toLowerCase(),
         avatar: avatar !== undefined ? (avatar && avatar.trim() ? avatar : null) : user.avatar,
         bio: bio || "",
+      },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        avatar: true,
+        bio: true,
+        role: true,
+        isBlocked: true,
+        createdAt: true,
       },
     });
 

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { MOVIE_BASE_SELECT, mapMovieBase } from "@/lib/movie-select";
+import { invalidateMovieImageCache } from "@/lib/movie-image";
 import { movieSchema } from "@/lib/validations";
 
 export async function GET(
@@ -13,23 +15,22 @@ export async function GET(
 
     const movie = await prisma.movie.findUnique({
       where: { id: movieId },
-      include: {
-        genres: {
-          include: {
-            genre: true,
-          },
-        },
+      select: {
+        ...MOVIE_BASE_SELECT,
         ratings: {
-          include: {
-            user: {
-              select: { id: true, name: true, username: true, avatar: true },
-            },
-          },
+          select: { userId: true, value: true },
         },
         reviews: {
           where: { isHidden: false },
           orderBy: { createdAt: "desc" },
-          include: {
+          select: {
+            id: true,
+            content: true,
+            hasSpoiler: true,
+            isHidden: true,
+            userId: true,
+            movieId: true,
+            createdAt: true,
             user: {
               select: {
                 id: true,
@@ -39,10 +40,19 @@ export async function GET(
                 role: true,
               },
             },
-            likes: true,
+            _count: { select: { likes: true } },
+            likes: {
+              where: { userId: currentUser?.id ?? "__anonymous__" },
+              select: { id: true },
+            },
             replies: {
               orderBy: { createdAt: "asc" },
-              include: {
+              select: {
+                id: true,
+                content: true,
+                userId: true,
+                reviewId: true,
+                createdAt: true,
                 user: {
                   select: {
                     id: true,
@@ -55,16 +65,14 @@ export async function GET(
             },
           },
         },
-        favorites: currentUser
-          ? {
-              where: { userId: currentUser.id },
-            }
-          : false,
-        watchlists: currentUser
-          ? {
-              where: { userId: currentUser.id },
-            }
-          : false,
+        favorites: {
+          where: { userId: currentUser?.id ?? "__anonymous__" },
+          select: { id: true },
+        },
+        watchlists: {
+          where: { userId: currentUser?.id ?? "__anonymous__" },
+          select: { isWatched: true },
+        },
       },
     });
 
@@ -101,9 +109,7 @@ export async function GET(
     // Attach user rating to their reviews
     const formattedReviews = movie.reviews.map((rev) => {
       const revUserRating = movie.ratings.find((r) => r.userId === rev.userId)?.value || null;
-      const hasLiked = currentUser
-        ? rev.likes.some((l) => l.userId === currentUser.id)
-        : false;
+      const hasLiked = currentUser ? rev.likes.length > 0 : false;
 
       return {
         id: rev.id,
@@ -115,7 +121,7 @@ export async function GET(
         createdAt: rev.createdAt.toISOString(),
         user: rev.user,
         userRating: revUserRating,
-        likesCount: rev.likes.length,
+        likesCount: rev._count.likes,
         hasLiked,
         replies: rev.replies.map((rep) => ({
           id: rep.id,
@@ -130,24 +136,7 @@ export async function GET(
 
     return NextResponse.json({
       movie: {
-        id: movie.id,
-        title: movie.title,
-        originalTitle: movie.originalTitle,
-        year: movie.year,
-        description: movie.description,
-        poster: movie.poster,
-        backdrop: movie.backdrop,
-        duration: movie.duration,
-        director: movie.director,
-        cast: movie.cast,
-        country: movie.country,
-        trailerUrl: movie.trailerUrl,
-        createdAt: movie.createdAt.toISOString(),
-        genres: movie.genres.map((g) => ({
-          id: g.genre.id,
-          name: g.genre.name,
-          slug: g.genre.slug,
-        })),
+        ...mapMovieBase(movie),
         averageRating,
         ratingCount,
         ratingDistribution: distribution,
@@ -212,6 +201,8 @@ export async function PUT(
       },
     });
 
+    invalidateMovieImageCache(params.id);
+
     return NextResponse.json({ success: true, movie: updated });
   } catch (error) {
     console.error("Update movie error:", error);
@@ -232,6 +223,8 @@ export async function DELETE(
     await prisma.movie.delete({
       where: { id: params.id },
     });
+
+    invalidateMovieImageCache(params.id);
 
     return NextResponse.json({ success: true });
   } catch (error) {

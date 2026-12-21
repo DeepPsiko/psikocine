@@ -16,6 +16,7 @@ export async function POST(req: Request) {
 
     const event = await prisma.saturdayEvent.findUnique({
       where: { id: saturdayId },
+      select: { status: true },
     });
 
     if (!event) {
@@ -28,7 +29,10 @@ export async function POST(req: Request) {
 
     const candidate = await prisma.saturdayCandidate.findUnique({
       where: { id: candidateId },
-      include: { movie: true, proposedBy: true },
+      select: {
+        saturdayId: true,
+        movie: { select: { title: true } },
+      },
     });
 
     if (!candidate || candidate.saturdayId !== saturdayId) {

@@ -12,15 +12,35 @@ export const metadata: Metadata = {
 export const revalidate = 0;
 
 export default async function UsersPage() {
-  const users = await prisma.user.findMany({
-    where: { isBlocked: false },
-    orderBy: { createdAt: "asc" },
-    include: {
-      ratings: true,
-      reviews: { select: { id: true } },
-      watchlists: { select: { id: true, isWatched: true } },
-    },
-  });
+  const [users, ratingStats, watchedStats] = await Promise.all([
+    prisma.user.findMany({
+      where: { isBlocked: false },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        avatar: true,
+        bio: true,
+        _count: { select: { reviews: true } },
+      },
+    }),
+    prisma.rating.groupBy({
+      by: ["userId"],
+      _count: { _all: true },
+      _sum: { value: true },
+    }),
+    prisma.watchlist.groupBy({
+      by: ["userId"],
+      where: { isWatched: true },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const ratingStatsByUser = new Map(ratingStats.map((s) => [s.userId, s]));
+  const watchedByUser = new Map(
+    watchedStats.map((s) => [s.userId, s._count._all])
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -39,10 +59,11 @@ export default async function UsersPage() {
       {/* Users Grid */}
       <div className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
         {users.map((user) => {
-          const ratingCount = user.ratings.length;
-          const totalRating = user.ratings.reduce((acc, curr) => acc + curr.value, 0);
+          const stats = ratingStatsByUser.get(user.id);
+          const ratingCount = stats?._count._all ?? 0;
+          const totalRating = stats?._sum.value ?? 0;
           const avgRating = ratingCount > 0 ? (totalRating / ratingCount).toFixed(1) : "—";
-          const watchedCount = user.watchlists.filter((w) => w.isWatched).length;
+          const watchedCount = watchedByUser.get(user.id) ?? 0;
 
           return (
             <Link
@@ -83,7 +104,7 @@ export default async function UsersPage() {
                   <p className="mt-0.5 text-[10px] text-slate-500">Vistas</p>
                 </div>
                 <div>
-                  <p className="font-black tabular-nums text-white">{user.reviews.length}</p>
+                  <p className="font-black tabular-nums text-white">{user._count.reviews}</p>
                   <p className="mt-0.5 text-[10px] text-slate-500">Reseñas</p>
                 </div>
                 <div>

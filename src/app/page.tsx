@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { findCurrentSaturdayEvent, formatSaturdayEvent } from "@/lib/saturday";
 import SaturdayHero from "@/components/SaturdayHero";
 import MovieCard from "@/components/MovieCard";
 import ReviewCard from "@/components/ReviewCard";
@@ -62,195 +63,152 @@ export const revalidate = 0; // Dynamic data
 
 export default async function HomePage() {
   const currentUser = await getSessionUser();
+  const userId = currentUser?.id ?? null;
 
-  // 1. Fetch Saturday Event (active first, or last finished)
-  let rawSaturday = await prisma.saturdayEvent.findFirst({
-    where: { status: { in: ["VOTING", "SCHEDULED"] } },
-    orderBy: { date: "asc" },
-    include: {
-      winnerMovie: {
-        include: {
-          genres: { include: { genre: true } },
-          ratings: true,
-        },
+  // All independent data is fetched in parallel to minimize round-trips.
+  const [
+    rawSaturday,
+    rawPastSaturdays,
+    rawMovies,
+    ratingStats,
+    reviewStats,
+    userFavorites,
+    userWatchlists,
+    rawReviews,
+    rawUsers,
+  ] = await Promise.all([
+    // 1. Active/scheduled Saturday event, or latest finished one
+    findCurrentSaturdayEvent(),
+    // Previous Saturday picks (shown in the hero while there is no confirmed movie)
+    prisma.saturdayEvent.findMany({
+      where: {
+        winnerMovieId: { not: null },
+        status: { in: ["FINISHED", "ENDED"] },
       },
-      candidates: {
-        include: {
-          movie: {
-            include: {
-              genres: { include: { genre: true } },
-              ratings: true,
-            },
-          },
-          proposedBy: {
-            select: { id: true, name: true, username: true, avatar: true },
-          },
-          votes: true,
-        },
-      },
-      votes: true,
-    },
-  });
-
-  if (!rawSaturday) {
-    const latestSaturday = await prisma.saturdayEvent.findFirst({
       orderBy: { date: "desc" },
-      include: {
+      take: 11,
+      select: {
+        id: true,
         winnerMovie: {
-          include: {
-            genres: { include: { genre: true } },
-            ratings: true,
+          select: { id: true, title: true, poster: true, year: true },
+        },
+      },
+    }),
+    // 2. Movies with minimal scalar fields (aggregates are queried separately)
+    prisma.movie.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        originalTitle: true,
+        year: true,
+        description: true,
+        poster: true,
+        backdrop: true,
+        duration: true,
+        director: true,
+        cast: true,
+        country: true,
+        trailerUrl: true,
+        createdAt: true,
+        genres: {
+          select: { genre: { select: { id: true, name: true, slug: true } } },
+        },
+      },
+    }),
+    prisma.rating.groupBy({
+      by: ["movieId"],
+      _count: { _all: true },
+      _sum: { value: true },
+    }),
+    prisma.review.groupBy({
+      by: ["movieId"],
+      _count: { _all: true },
+    }),
+    userId
+      ? prisma.favorite.findMany({
+          where: { userId },
+          select: { movieId: true },
+        })
+      : Promise.resolve([] as { movieId: string }[]),
+    userId
+      ? prisma.watchlist.findMany({
+          where: { userId },
+          select: { movieId: true, isWatched: true },
+        })
+      : Promise.resolve([] as { movieId: string; isWatched: boolean }[]),
+    // 3. Recent Reviews
+    prisma.review.findMany({
+      where: { isHidden: false },
+      take: 4,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        content: true,
+        hasSpoiler: true,
+        isHidden: true,
+        userId: true,
+        movieId: true,
+        createdAt: true,
+        user: {
+          select: { id: true, name: true, username: true, avatar: true, role: true },
+        },
+        movie: {
+          select: { id: true, title: true, poster: true, year: true },
+        },
+        likes: { where: { userId: userId ?? "" }, select: { id: true } },
+        _count: { select: { likes: true } },
+        replies: {
+          select: {
+            id: true,
+            content: true,
+            userId: true,
+            reviewId: true,
+            createdAt: true,
+            user: { select: { id: true, name: true, username: true, avatar: true } },
           },
         },
-        candidates: {
-          include: {
-            movie: {
-              include: {
-                genres: { include: { genre: true } },
-                ratings: true,
-              },
-            },
-            proposedBy: {
-              select: { id: true, name: true, username: true, avatar: true },
-            },
-            votes: true,
-          },
-        },
-        votes: true,
       },
-    });
-
-    // Only keep showing the movie if the Saturday is still current (not ended)
-    if (latestSaturday && latestSaturday.status === "FINISHED") {
-      rawSaturday = latestSaturday;
-    }
-  }
-
-  let saturdayEvent: SaturdayEventItem | null = null;
-  if (rawSaturday) {
-    const totalVotes = rawSaturday.votes.length;
-    const sortedCandidates = [...rawSaturday.candidates].sort(
-      (a, b) => b.votes.length - a.votes.length
-    );
-
-    saturdayEvent = {
-      id: rawSaturday.id,
-      title: rawSaturday.title,
-      date: rawSaturday.date.toISOString(),
-      votingDeadline: rawSaturday.votingDeadline.toISOString(),
-      status: rawSaturday.status as any,
-      winnerMovieId: rawSaturday.winnerMovieId,
-      winnerMovie: rawSaturday.winnerMovie
-        ? {
-            id: rawSaturday.winnerMovie.id,
-            title: rawSaturday.winnerMovie.title,
-            originalTitle: rawSaturday.winnerMovie.originalTitle,
-            year: rawSaturday.winnerMovie.year,
-            description: rawSaturday.winnerMovie.description,
-            poster: rawSaturday.winnerMovie.poster,
-            backdrop: rawSaturday.winnerMovie.backdrop,
-            duration: rawSaturday.winnerMovie.duration,
-            director: rawSaturday.winnerMovie.director,
-            cast: rawSaturday.winnerMovie.cast,
-            country: rawSaturday.winnerMovie.country,
-            trailerUrl: rawSaturday.winnerMovie.trailerUrl,
-            createdAt: rawSaturday.winnerMovie.createdAt.toISOString(),
-            genres: rawSaturday.winnerMovie.genres.map((g) => ({
-              id: g.genre.id,
-              name: g.genre.name,
-              slug: g.genre.slug,
-            })),
-            averageRating:
-              rawSaturday.winnerMovie.ratings.length > 0
-                ? Number(
-                    (
-                      rawSaturday.winnerMovie.ratings.reduce(
-                        (acc, curr) => acc + curr.value,
-                        0
-                      ) / rawSaturday.winnerMovie.ratings.length
-                    ).toFixed(1)
-                  )
-                : 0,
-            ratingCount: rawSaturday.winnerMovie.ratings.length,
-          }
-        : null,
-      notes: rawSaturday.notes,
-      totalVotes,
-      candidates: sortedCandidates.map((c, index) => {
-        const votesCount = c.votes.length;
-        const percentage = totalVotes > 0 ? Math.round((votesCount / totalVotes) * 100) : 0;
-        const rList = c.movie.ratings || [];
-        const avg =
-          rList.length > 0
-            ? Number((rList.reduce((acc, curr) => acc + curr.value, 0) / rList.length).toFixed(1))
-            : 0;
-
-        return {
-          id: c.id,
-          saturdayId: c.saturdayId,
-          movieId: c.movieId,
-          proposedById: c.proposedById,
-          movie: {
-            id: c.movie.id,
-            title: c.movie.title,
-            year: c.movie.year,
-            poster: c.movie.poster,
-            backdrop: c.movie.backdrop,
-            director: c.movie.director,
-            duration: c.movie.duration,
-            genres: c.movie.genres.map((g) => ({
-              genre: { id: g.genre.id, name: g.genre.name, slug: g.genre.slug },
-            })),
-            averageRating: avg,
-          },
-          proposedBy: c.proposedBy,
-          votesCount,
-          percentage,
-          rank: index + 1,
-        };
-      }),
-    };
-  }
-
-  // Previous Saturday picks (shown in the hero while there is no confirmed movie)
-  const rawPastSaturdays = await prisma.saturdayEvent.findMany({
-    where: {
-      winnerMovieId: { not: null },
-      status: { in: ["FINISHED", "ENDED"] },
-      ...(rawSaturday ? { id: { not: rawSaturday.id } } : {}),
-    },
-    orderBy: { date: "desc" },
-    take: 10,
-    select: {
-      winnerMovie: {
-        select: { id: true, title: true, poster: true, year: true },
+    }),
+    // 4. Top Psikos Members ranking
+    prisma.user.findMany({
+      where: { isBlocked: false },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        avatar: true,
+        role: true,
+        _count: { select: { ratings: true, reviews: true, favorites: true } },
       },
-    },
-  });
+    }),
+  ]);
+
+  const saturdayEvent: SaturdayEventItem | null = rawSaturday
+    ? formatSaturdayEvent(rawSaturday, userId)
+    : null;
 
   const pastMovies = rawPastSaturdays
+    .filter((s) => s.winnerMovie && s.id !== rawSaturday?.id)
+    .slice(0, 10)
     .flatMap((s) => (s.winnerMovie ? [s.winnerMovie] : []))
     .filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i);
 
-  // 2. Fetch all movies with aggregated data
-  const rawMovies = await prisma.movie.findMany({
-    include: {
-      genres: { include: { genre: true } },
-      ratings: true,
-      reviews: { select: { id: true } },
-      favorites: currentUser ? { where: { userId: currentUser.id } } : false,
-      watchlists: currentUser ? { where: { userId: currentUser.id } } : false,
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const ratingStatsByMovie = new Map(ratingStats.map((s) => [s.movieId, s]));
+  const reviewCountByMovie = new Map(
+    reviewStats.map((s) => [s.movieId, s._count._all])
+  );
+  const favoriteMovieIds = new Set(userFavorites.map((f) => f.movieId));
+  const watchlistByMovie = new Map(userWatchlists.map((w) => [w.movieId, w.isWatched]));
 
   const allMovies: MovieItem[] = rawMovies.map((m) => {
-    const ratingCount = m.ratings.length;
-    const totalScore = m.ratings.reduce((acc, curr) => acc + curr.value, 0);
+    const stat = ratingStatsByMovie.get(m.id);
+    const ratingCount = stat?._count._all ?? 0;
+    const totalScore = stat?._sum.value ?? 0;
     const averageRating = ratingCount > 0 ? Number((totalScore / ratingCount).toFixed(1)) : 0;
-    const isFavorite = currentUser ? (m.favorites?.length || 0) > 0 : false;
-    const inWatchlist = currentUser ? (m.watchlists?.length || 0) > 0 : false;
-    const isWatched = currentUser ? m.watchlists?.[0]?.isWatched || false : false;
+    const isFavorite = currentUser ? favoriteMovieIds.has(m.id) : false;
+    const inWatchlist = currentUser ? watchlistByMovie.has(m.id) : false;
+    const isWatched = currentUser ? watchlistByMovie.get(m.id) || false : false;
 
     return {
       id: m.id,
@@ -273,7 +231,7 @@ export default async function HomePage() {
       })),
       averageRating,
       ratingCount,
-      reviewCount: m.reviews.length,
+      reviewCount: reviewCountByMovie.get(m.id) ?? 0,
       isFavorite,
       inWatchlist,
       isWatched,
@@ -294,27 +252,6 @@ export default async function HomePage() {
   // Recently added movies
   const recentMovies = [...allMovies].slice(0, 6);
 
-  // 3. Fetch Recent Reviews
-  const rawReviews = await prisma.review.findMany({
-    where: { isHidden: false },
-    take: 4,
-    orderBy: { createdAt: "desc" },
-    include: {
-      user: {
-        select: { id: true, name: true, username: true, avatar: true, role: true },
-      },
-      movie: {
-        select: { id: true, title: true, poster: true, year: true },
-      },
-      likes: true,
-      replies: {
-        include: {
-          user: { select: { id: true, name: true, username: true, avatar: true } },
-        },
-      },
-    },
-  });
-
   const recentReviews: (ReviewItem & { movie: { id: string; title: string; poster: string; year: number } })[] =
     rawReviews.map((r) => ({
       id: r.id,
@@ -326,8 +263,8 @@ export default async function HomePage() {
       createdAt: r.createdAt.toISOString(),
       user: r.user,
       movie: r.movie,
-      likesCount: r.likes.length,
-      hasLiked: currentUser ? r.likes.some((l) => l.userId === currentUser.id) : false,
+      likesCount: r._count.likes,
+      hasLiked: currentUser ? r.likes.length > 0 : false,
       replies: r.replies.map((rep) => ({
         id: rep.id,
         content: rep.content,
@@ -338,28 +275,23 @@ export default async function HomePage() {
       })),
     }));
 
-  // 4. Fetch Top Psikos Members ranking
-  const rawUsers = await prisma.user.findMany({
-    where: { isBlocked: false },
-    include: {
-      ratings: { select: { id: true } },
-      reviews: { select: { id: true } },
-      favorites: { select: { id: true } },
-    },
-  });
-
   const topUsers = rawUsers
-    .map((u) => ({
-      id: u.id,
-      name: u.name,
-      username: u.username,
-      avatar: u.avatar,
-      role: u.role,
-      ratedCount: u.ratings.length,
-      reviewsCount: u.reviews.length,
-      favoritesCount: u.favorites.length,
-      activityScore: u.ratings.length * 2 + u.reviews.length * 3 + u.favorites.length,
-    }))
+    .map((u) => {
+      const ratedCount = u._count.ratings;
+      const reviewsCount = u._count.reviews;
+      const favoritesCount = u._count.favorites;
+      return {
+        id: u.id,
+        name: u.name,
+        username: u.username,
+        avatar: u.avatar,
+        role: u.role,
+        ratedCount,
+        reviewsCount,
+        favoritesCount,
+        activityScore: ratedCount * 2 + reviewsCount * 3 + favoritesCount,
+      };
+    })
     .sort((a, b) => b.activityScore - a.activityScore)
     .slice(0, 5);
 

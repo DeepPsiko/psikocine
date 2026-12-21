@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { MOVIE_BASE_SELECT, MovieBase, mapMovieBase, ratingSummary } from "@/lib/movie-select";
 import UserProfileClient from "./UserProfileClient";
 import { MovieItem, ReviewItem } from "@/types";
 
@@ -37,100 +38,95 @@ export default async function UserProfilePage({
 }) {
   const currentUser = await getSessionUser();
 
-  const user = await prisma.user.findUnique({
-    where: { username: params.username.toLowerCase() },
-    include: {
-      ratings: {
-        include: {
-          movie: {
-            include: {
-              genres: { include: { genre: true } },
-              ratings: true,
+  const [user, ratingStats] = await Promise.all([
+    prisma.user.findUnique({
+      where: { username: params.username.toLowerCase() },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        avatar: true,
+        bio: true,
+        role: true,
+        isBlocked: true,
+        createdAt: true,
+        ratings: {
+          orderBy: { value: "desc" },
+          select: {
+            movieId: true,
+            value: true,
+            movie: { select: MOVIE_BASE_SELECT },
+          },
+        },
+        favorites: {
+          select: {
+            movie: { select: MOVIE_BASE_SELECT },
+          },
+        },
+        watchlists: {
+          select: {
+            isWatched: true,
+            movie: { select: MOVIE_BASE_SELECT },
+          },
+        },
+        reviews: {
+          where: { isHidden: false },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            content: true,
+            hasSpoiler: true,
+            isHidden: true,
+            userId: true,
+            movieId: true,
+            createdAt: true,
+            movie: {
+              select: { id: true, title: true, year: true, poster: true },
+            },
+            _count: { select: { likes: true } },
+            likes: {
+              where: { userId: currentUser?.id ?? "__anonymous__" },
+              select: { id: true },
+            },
+            replies: {
+              select: {
+                id: true,
+                content: true,
+                userId: true,
+                reviewId: true,
+                createdAt: true,
+                user: {
+                  select: { id: true, name: true, username: true, avatar: true },
+                },
+              },
             },
           },
         },
-        orderBy: { value: "desc" },
       },
-      favorites: {
-        include: {
-          movie: {
-            include: {
-              genres: { include: { genre: true } },
-              ratings: true,
-            },
-          },
-        },
-      },
-      watchlists: {
-        include: {
-          movie: {
-            include: {
-              genres: { include: { genre: true } },
-              ratings: true,
-            },
-          },
-        },
-      },
-      reviews: {
-        where: { isHidden: false },
-        orderBy: { createdAt: "desc" },
-        include: {
-          movie: {
-            include: {
-              genres: { include: { genre: true } },
-              ratings: true,
-            },
-          },
-          likes: true,
-          replies: {
-            include: {
-              user: { select: { id: true, name: true, username: true, avatar: true } },
-            },
-          },
-        },
-      },
-    },
-  });
+    }),
+    prisma.rating.groupBy({
+      by: ["movieId"],
+      _count: { _all: true },
+      _sum: { value: true },
+    }),
+  ]);
 
   if (!user || user.isBlocked) {
     notFound();
   }
+
+  const ratingStatsByMovie = new Map(ratingStats.map((s) => [s.movieId, s]));
 
   const ratingsCount = user.ratings.length;
   const totalScore = user.ratings.reduce((acc, curr) => acc + curr.value, 0);
   const averageGiven = ratingsCount > 0 ? (totalScore / ratingsCount).toFixed(1) : "—";
   const watchedCount = user.watchlists.filter((w) => w.isWatched).length;
 
-  const mapMovie = (m: any): MovieItem => {
-    const rList = m.ratings || [];
-    const avg =
-      rList.length > 0
-        ? Number((rList.reduce((acc: number, curr: any) => acc + curr.value, 0) / rList.length).toFixed(1))
-        : 0;
-
-    return {
-      id: m.id,
-      title: m.title,
-      originalTitle: m.originalTitle,
-      year: m.year,
-      description: m.description,
-      poster: m.poster,
-      backdrop: m.backdrop,
-      duration: m.duration,
-      director: m.director,
-      cast: m.cast,
-      country: m.country,
-      trailerUrl: m.trailerUrl,
-      createdAt: m.createdAt.toISOString(),
-      genres: m.genres.map((g: any) => ({
-        id: g.genre.id,
-        name: g.genre.name,
-        slug: g.genre.slug,
-      })),
-      averageRating: avg,
-      ratingCount: rList.length,
-    };
-  };
+  const mapMovie = (m: MovieBase): MovieItem => ({
+    ...mapMovieBase(m),
+    ...ratingSummary(ratingStatsByMovie.get(m.id)),
+  });
 
   const favorites = user.favorites.map((f) => mapMovie(f.movie));
   const watched = user.watchlists.filter((w) => w.isWatched).map((w) => mapMovie(w.movie));
@@ -161,8 +157,8 @@ export default async function UserProfilePage({
       role: user.role,
     },
     userRating: user.ratings.find((rt) => rt.movieId === r.movieId)?.value || null,
-    likesCount: r.likes.length,
-    hasLiked: currentUser ? r.likes.some((l) => l.userId === currentUser.id) : false,
+    likesCount: r._count.likes,
+    hasLiked: currentUser ? r.likes.length > 0 : false,
     replies: r.replies.map((rep) => ({
       id: rep.id,
       content: rep.content,
