@@ -9,7 +9,7 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
             <p className="text-base font-black text-white tracking-wide">PSIKOS CLUB</p>
-            <p className="text-xs text-slate-500">Organizando el Sábado de Películas desde siempre 🍿</p>
+            <p className="text-xs text-psiko-muted">Organizando el Sábado de Películas desde siempre 🍿</p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-slate-400">
@@ -33,14 +33,14 @@ export default function Footer() {
             </Link>
           </div>
 
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
+          <div className="text-xs text-psiko-muted flex items-center gap-1.5">
             <span>Diseñado con</span>
             <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 inline" />
             <span>para los Psikos</span>
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-slate-900 text-center text-[11px] text-slate-600">
+        <div className="mt-8 pt-6 border-t border-slate-900 text-center text-[11px] text-psiko-muted">
           © {new Date().getFullYear()} Psikos Club. Todos los derechos reservados.
         </div>
       </div>

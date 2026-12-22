@@ -166,7 +166,7 @@ export default function MoviesClient({ initialMovies }: MoviesClientProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar por título, director, actor o género..."
-              className="w-full border-0 border-b border-indigo-400/25 bg-transparent py-3 pl-7 pr-4 text-sm text-white placeholder-slate-600 transition-colors focus:border-indigo-300/70 focus:outline-none"
+              className="w-full border-0 border-b border-indigo-400/25 bg-transparent py-3 pl-7 pr-4 text-sm text-white placeholder-psiko-muted transition-colors focus:border-indigo-300/70 focus:outline-none"
             />
           </div>
 
@@ -183,7 +183,7 @@ export default function MoviesClient({ initialMovies }: MoviesClientProps) {
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-psiko-muted" />
           </div>
         </div>
 
@@ -191,7 +191,7 @@ export default function MoviesClient({ initialMovies }: MoviesClientProps) {
         <div className={`${showFilters ? "block" : "hidden md:block"} space-y-4 border-t border-white/[0.05] pt-4`}>
           {/* Genre chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
-            <span className="mr-1 flex shrink-0 items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            <span className="mr-1 flex shrink-0 items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-psiko-muted">
               <Filter className="h-3 w-3" /> Género
             </span>
             {GENRES.map((g) => (
@@ -212,7 +212,7 @@ export default function MoviesClient({ initialMovies }: MoviesClientProps) {
           {/* Rating filter */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
             <div className="flex items-center gap-3 text-xs">
-              <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-psiko-muted">
                 Calificación mínima
               </span>
               <div className="flex items-center gap-1">
@@ -258,7 +258,7 @@ export default function MoviesClient({ initialMovies }: MoviesClientProps) {
           </div>
         ) : movies.length === 0 ? (
           <div className="space-y-3 rounded-3xl border border-white/[0.07] bg-white/[0.02] p-12 text-center">
-            <Film className="mx-auto h-12 w-12 text-slate-600" />
+            <Film className="mx-auto h-12 w-12 text-psiko-muted" />
             <h3 className="text-base font-bold text-white">No se encontraron películas</h3>
             <p className="mx-auto max-w-sm text-xs text-slate-400">
               Intenta cambiar los términos de búsqueda o filtros seleccionados.

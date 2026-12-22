@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { MOVIE_BASE_SELECT, mapMovieBase } from "@/lib/movie-select";
+import { NO_STORE_HEADERS } from "@/lib/cache";
 import { invalidateMovieImageCache } from "@/lib/movie-image";
+import { storeImageAsset } from "@/lib/blob-storage";
 import { movieSchema } from "@/lib/validations";
 
 export async function GET(
@@ -77,7 +80,10 @@ export async function GET(
     });
 
     if (!movie) {
-      return NextResponse.json({ error: "Película no encontrada" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Película no encontrada" },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
     }
 
     // Ratings calculation
@@ -134,19 +140,22 @@ export async function GET(
       };
     });
 
-    return NextResponse.json({
-      movie: {
-        ...mapMovieBase(movie),
-        averageRating,
-        ratingCount,
-        ratingDistribution: distribution,
-        userRating,
-        isFavorite,
-        inWatchlist,
-        isWatched,
-        reviews: formattedReviews,
+    return NextResponse.json(
+      {
+        movie: {
+          ...mapMovieBase(movie),
+          averageRating,
+          ratingCount,
+          ratingDistribution: distribution,
+          userRating,
+          isFavorite,
+          inWatchlist,
+          isWatched,
+          reviews: formattedReviews,
+        },
       },
-    });
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     console.error("Get movie detail error:", error);
     return NextResponse.json({ error: "Error al obtener la película" }, { status: 500 });
@@ -174,6 +183,17 @@ export async function PUT(
 
     const { genres, ...movieData } = parsed.data;
 
+    const [poster, backdrop] = await Promise.all([
+      storeImageAsset(movieData.poster, `movies/${params.id}/poster`),
+      storeImageAsset(movieData.backdrop ?? null, `movies/${params.id}/backdrop`),
+    ]);
+    if (!poster) {
+      return NextResponse.json(
+        { error: "El póster es obligatorio" },
+        { status: 400 }
+      );
+    }
+
     // Delete existing genres relation and recreate
     await prisma.movieGenre.deleteMany({ where: { movieId: params.id } });
 
@@ -195,6 +215,8 @@ export async function PUT(
       where: { id: params.id },
       data: {
         ...movieData,
+        poster,
+        backdrop,
         genres: {
           create: genreConnections,
         },
@@ -202,6 +224,9 @@ export async function PUT(
     });
 
     invalidateMovieImageCache(params.id);
+    revalidateTag("movie-catalog");
+    revalidateTag("reviews");
+    revalidateTag("saturday-events");
 
     return NextResponse.json({ success: true, movie: updated });
   } catch (error) {
@@ -225,6 +250,9 @@ export async function DELETE(
     });
 
     invalidateMovieImageCache(params.id);
+    revalidateTag("movie-catalog");
+    revalidateTag("reviews");
+    revalidateTag("saturday-events");
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -33,6 +33,10 @@ export default function ProfilePage() {
         const res = await fetch("/api/auth/me", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
+          if (!data.user) {
+            router.push("/login");
+            return;
+          }
           setUser(data.user);
           setName(data.user.name || "");
           setUsername(data.user.username || "");
@@ -233,7 +237,7 @@ export default function ProfilePage() {
                 value={avatar.startsWith("data:") ? "" : avatar}
                 onChange={(e) => setAvatar(e.target.value)}
                 placeholder="O pega una URL de imagen externa..."
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
               />
             </div>
           </div>
@@ -248,7 +252,7 @@ export default function ProfilePage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -260,7 +264,7 @@ export default function ProfilePage() {
               onChange={(e) => setUsername(e.target.value)}
               required
               pattern="^[a-zA-Z0-9_]+$"
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -274,9 +278,9 @@ export default function ProfilePage() {
             rows={3}
             maxLength={300}
             placeholder="Tus directores favoritos, géneros predilectos o frases célebres..."
-            className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
           />
-          <p className="text-[10px] text-slate-500 text-right">{bio.length} / 300 caracteres</p>
+          <p className="text-[10px] text-psiko-muted text-right">{bio.length} / 300 caracteres</p>
         </div>
 
         {/* Save button */}

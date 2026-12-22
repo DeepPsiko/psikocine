@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Film,
   ArrowRight,
@@ -63,6 +64,8 @@ function PastMoviesRail({ movies }: { movies: PastMovie[] }) {
                 src={movie.poster}
                 title={movie.title}
                 year={movie.year}
+                priority={index === 0}
+                sizes="205px"
                 className="[&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-out group-hover:[&_img]:scale-[1.05]"
               />
             </div>
@@ -84,7 +87,8 @@ function MoviePosterFeature({ movie }: { movie: MovieItem }) {
 
       <Link
         href={`/movies/${movie.id}`}
-        aria-label={`Ver ficha de ${movie.title}`}
+        tabIndex={-1}
+        aria-hidden="true"
         className="group relative z-10 block"
       >
         <div className="relative overflow-hidden rounded-2xl shadow-[0_32px_80px_-24px_rgba(0,0,0,0.95)]">
@@ -92,6 +96,8 @@ function MoviePosterFeature({ movie }: { movie: MovieItem }) {
             src={movie.poster}
             title={movie.title}
             year={movie.year}
+            priority
+            sizes="(min-width: 1024px) 280px, 70vw"
             className="[&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-out group-hover:[&_img]:scale-[1.03]"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -143,7 +149,7 @@ export default function SaturdayHero({
                   href="/saturday/history"
                   className="group inline-flex h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 transition-colors duration-300 hover:text-slate-100"
                 >
-                  <History className="h-3.5 w-3.5 text-slate-500 transition-colors duration-300 group-hover:text-indigo-300" />
+                  <History className="h-3.5 w-3.5 text-psiko-muted transition-colors duration-300 group-hover:text-indigo-300" />
                   <span className="relative">
                     Historial de sábados
                     <span className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-indigo-300/70 transition-transform duration-300 group-hover:scale-x-100" />
@@ -215,12 +221,14 @@ export default function SaturdayHero({
       {/* Backdrop */}
       {backdropSrc && (
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={backdropSrc}
             alt=""
             aria-hidden="true"
-            className="h-full w-full scale-105 object-cover object-center opacity-35"
+            fill
+            priority
+            sizes="100vw"
+            className="scale-105 object-cover object-center opacity-35"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-psiko-darker via-psiko-darker/90 to-psiko-darker/55" />
           <div className="absolute inset-0 bg-gradient-to-t from-psiko-darker via-psiko-darker/10 to-psiko-darker/45" />
@@ -242,13 +250,13 @@ export default function SaturdayHero({
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 {dateParts && (
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-slate-500">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-psiko-muted">
                       {dateLabel}
                     </span>
                     <span className="text-[15px] font-bold uppercase leading-none tracking-[0.2em] text-white tabular-nums">
                       {dateParts.day}{" "}
                       <span className="text-slate-300">{dateParts.month}</span>{" "}
-                      <span className="text-slate-500">{dateParts.year}</span>
+                      <span className="text-psiko-muted">{dateParts.year}</span>
                     </span>
                   </div>
                 )}
@@ -293,23 +301,23 @@ export default function SaturdayHero({
                 <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-slate-400">
                   {winner.genres.slice(0, 2).map((g, i) => (
                     <React.Fragment key={g.id}>
-                      {i > 0 && <span className="text-slate-600">/</span>}
+                      {i > 0 && <span className="text-psiko-muted">/</span>}
                       <span className="font-semibold text-slate-200">
                         {g.name}
                       </span>
                     </React.Fragment>
                   ))}
                   {winner.genres.length > 0 && (
-                    <span className="text-slate-600">/</span>
+                    <span className="text-psiko-muted">/</span>
                   )}
                   <span className="tabular-nums">{winner.year}</span>
-                  <span className="text-slate-600">/</span>
+                  <span className="text-psiko-muted">/</span>
                   <span className="tabular-nums">
                     {formatDuration(winner.duration)}
                   </span>
                   {winner.director && (
                     <>
-                      <span className="text-slate-600">/</span>
+                      <span className="text-psiko-muted">/</span>
                       <span>
                         Dir.{" "}
                         <span className="font-medium text-slate-200">
@@ -356,7 +364,7 @@ export default function SaturdayHero({
                 >
                   <Film className="h-4 w-4 text-amber-200/90 transition-colors duration-300 group-hover:text-amber-100" />
                   <span>Ver ficha de la película</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-500 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-200" />
+                  <ArrowUpRight className="h-3.5 w-3.5 text-psiko-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-200" />
                 </Link>
               )}
 
@@ -364,7 +372,7 @@ export default function SaturdayHero({
                 href="/saturday/history"
                 className="group inline-flex h-11 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 transition-colors duration-300 hover:text-slate-100"
               >
-                <History className="h-3.5 w-3.5 text-slate-500 transition-colors duration-300 group-hover:text-indigo-300" />
+                <History className="h-3.5 w-3.5 text-psiko-muted transition-colors duration-300 group-hover:text-indigo-300" />
                 <span className="relative">
                   Historial de sábados
                   <span className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-indigo-300/70 transition-transform duration-300 group-hover:scale-x-100" />

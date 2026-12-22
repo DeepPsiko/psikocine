@@ -12,8 +12,5 @@ export async function GET() {
     Expires: "0",
   };
 
-  if (!user) {
-    return NextResponse.json({ user: null }, { status: 401, headers });
-  }
-  return NextResponse.json({ user }, { headers });
+  return NextResponse.json({ user: user ?? null }, { headers });
 }

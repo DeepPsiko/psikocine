@@ -132,7 +132,7 @@ export default function NotificationsDropdown() {
                       <p className="text-xs text-slate-400 mt-0.5 leading-relaxed line-clamp-2">
                         {n.message}
                       </p>
-                      <p className="text-[10px] text-slate-500 mt-1">{timeAgo(n.createdAt)}</p>
+                      <p className="text-[10px] text-psiko-muted mt-1">{timeAgo(n.createdAt)}</p>
                     </div>
                   </Link>
                 </div>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { replySchema } from "@/lib/validations";
@@ -60,6 +61,8 @@ export async function POST(
         },
       });
     }
+
+    revalidateTag("reviews");
 
     return NextResponse.json({
       success: true,

@@ -22,7 +22,7 @@ const STARS = [1, 2, 3, 4, 5];
  */
 function StarGlyph({
   fill,
-  sizeClass = "w-7 h-7 sm:w-8 sm:h-8",
+  sizeClass = "h-12 w-12",
   className = "",
 }: {
   fill: "full" | "half" | "empty";
@@ -32,17 +32,19 @@ function StarGlyph({
   return (
     <div className={`relative ${sizeClass} ${className} shrink-0 select-none`}>
       {/* Estrella base vacía */}
-      <Star className="w-full h-full text-slate-700 stroke-[1.5]" />
+      <Star className="h-full w-full text-slate-700 stroke-[1.5]" />
 
       {/* Estrella completa rellena */}
       {fill === "full" && (
-        <Star className="absolute inset-0 w-full h-full fill-amber-400 text-amber-400 stroke-[1.5] transition-colors" />
+        <Star className="absolute inset-0 h-full w-full fill-amber-300 text-amber-300 stroke-[1.5] transition-colors" />
       )}
 
       {/* Media estrella rellena (cortada al 50%) */}
       {fill === "half" && (
-        <div className="absolute inset-0 w-1/2 overflow-hidden pointer-events-none">
-          <Star className={`${sizeClass} max-w-none fill-amber-400 text-amber-400 stroke-[1.5] transition-colors`} />
+        <div className="pointer-events-none absolute inset-0 w-1/2 overflow-hidden">
+          <Star
+            className={`${sizeClass} max-w-none fill-amber-300 text-amber-300 stroke-[1.5] transition-colors`}
+          />
         </div>
       )}
     </div>
@@ -130,83 +132,104 @@ export default function RatingWidget({
     return "empty";
   };
 
+  const roundedAverage = Math.round(averageRating * 2) / 2;
+
   return (
-    <div className="bg-psiko-card rounded-2xl p-5 border border-psiko-border w-full overflow-hidden space-y-4">
+    <section
+      aria-label="Valoraciones"
+      className="w-full overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02]"
+    >
       {/* 1. Cabecera con Promedio General */}
-      <div className="pb-4 border-b border-slate-800">
-        <div className="flex items-center gap-2">
-          <span className="text-3xl font-black text-white">
+      <div className="border-b border-white/[0.07] p-4 sm:p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-psiko-muted">
+          Valoración del club
+        </p>
+
+        <div className="mt-3 flex items-end gap-2.5">
+          <span className="text-4xl font-black leading-none tracking-[-0.03em] text-white tabular-nums">
             {averageRating > 0 ? averageRating.toFixed(1) : "—"}
           </span>
-          <span className="text-sm font-semibold text-slate-400">/ 5</span>
-          <div className="flex items-center gap-0.5 ml-1">
-            {STARS.map((s) => {
-              const roundedAvg = Math.round(averageRating * 2) / 2;
-              const fill =
-                roundedAvg >= s ? "full" : roundedAvg >= s - 0.5 ? "half" : "empty";
-              return (
-                <StarGlyph
-                  key={s}
-                  fill={fill}
-                  sizeClass="w-4 h-4"
-                />
-              );
-            })}
+          <span className="pb-0.5 text-sm font-semibold text-psiko-muted">/ 5</span>
+          <div className="ml-auto flex items-center gap-0.5 pb-0.5" aria-hidden="true">
+            {STARS.map((s) => (
+              <StarGlyph
+                key={s}
+                fill={
+                  roundedAverage >= s ? "full" : roundedAverage >= s - 0.5 ? "half" : "empty"
+                }
+                sizeClass="h-4 w-4"
+              />
+            ))}
           </div>
         </div>
-        <p className="text-xs text-slate-400 mt-1">
+
+        <p className="mt-2 text-xs text-psiko-muted">
           Basado en {ratingCount} {ratingCount === 1 ? "calificación" : "calificaciones"} de Psikos
         </p>
       </div>
 
       {/* 2. Zona de Calificación del Usuario */}
-      <div className="pb-4 border-b border-slate-800 space-y-2.5">
+      <div className="space-y-3 border-b border-white/[0.07] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-300">
-            {hoverRating !== null ? (
-              <span className="text-amber-400 font-bold flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 fill-amber-400" /> Votar: {hoverRating} {hoverRating === 1 ? "estrella" : "estrellas"}
-              </span>
-            ) : userRating !== null ? (
-              "Tu calificación:"
-            ) : (
-              "Califica esta película:"
-            )}
+          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-psiko-muted">
+            Tu calificación
           </span>
 
           {userRating !== null && (
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-black text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20">
-                ★ {userRating}
+              <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/15 bg-amber-300/[0.07] px-2 py-0.5 text-[11px] font-bold tabular-nums text-amber-200/90">
+                <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
+                {userRating}
               </span>
               <button
                 type="button"
                 onClick={handleDeleteRating}
                 disabled={loading}
-                className="p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                className="rounded-md p-1 text-psiko-muted transition-colors hover:bg-rose-400/10 hover:text-rose-300 disabled:opacity-50"
                 title="Eliminar mi calificación"
+                aria-label="Eliminar mi calificación"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
         </div>
 
+        <div className="min-h-[20px] text-center text-xs">
+          {hoverRating !== null ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-amber-200/90">
+              <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+              Votar con {hoverRating} {hoverRating === 1 ? "estrella" : "estrellas"}
+            </span>
+          ) : userRating !== null ? (
+            <span className="inline-flex items-center gap-1.5 text-psiko-muted">
+              <Check className="h-3.5 w-3.5 text-emerald-300" />
+              Has votado con {userRating} {userRating === 1 ? "estrella" : "estrellas"}
+            </span>
+          ) : (
+            <span className="text-psiko-muted">
+              {isAuthenticated ? "Elige una puntuación" : "Inicia sesión para votar"}
+            </span>
+          )}
+        </div>
+
         {/* 5 Estrellas Interactivas con Soporte de Mitad */}
         <div
-          className="flex items-center justify-center gap-1 sm:gap-2 bg-slate-900/70 py-3 px-2 rounded-2xl border border-slate-800"
+          role="group"
+          aria-label="Calificar película"
+          className="flex items-center justify-center gap-0.5 sm:gap-1.5"
           onMouseLeave={() => setHoverRating(null)}
         >
           {STARS.map((star) => {
             const fill = getStarFill(star, activeValue);
 
             return (
-              <div key={star} className="relative group/star p-0.5">
+              <div key={star} className="group/star relative">
                 {/* Visual de la estrella */}
                 <StarGlyph
                   fill={fill}
-                  sizeClass="w-8 h-8 sm:w-9 sm:h-9"
-                  className="transition-transform group-hover/star:scale-110"
+                  sizeClass="h-12 w-12"
+                  className="transition-transform duration-150 group-hover/star:scale-105"
                 />
 
                 {/* Mitad Izquierda (media estrella: star - 0.5) */}
@@ -214,8 +237,10 @@ export default function RatingWidget({
                   type="button"
                   disabled={loading}
                   onMouseEnter={() => setHoverRating(star - 0.5)}
+                  onFocus={() => setHoverRating(star - 0.5)}
+                  onBlur={() => setHoverRating(null)}
                   onClick={() => handleRate(star - 0.5)}
-                  className="absolute left-0 top-0 w-1/2 h-full z-10 cursor-pointer focus:outline-none"
+                  className="absolute left-0 top-0 z-10 h-full w-1/2 cursor-pointer rounded-l-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-300 disabled:cursor-wait"
                   title={`${star - 0.5} estrellas`}
                   aria-label={`Calificar con ${star - 0.5} estrellas`}
                 />
@@ -225,8 +250,10 @@ export default function RatingWidget({
                   type="button"
                   disabled={loading}
                   onMouseEnter={() => setHoverRating(star)}
+                  onFocus={() => setHoverRating(star)}
+                  onBlur={() => setHoverRating(null)}
                   onClick={() => handleRate(star)}
-                  className="absolute right-0 top-0 w-1/2 h-full z-10 cursor-pointer focus:outline-none"
+                  className="absolute right-0 top-0 z-10 h-full w-1/2 cursor-pointer rounded-r-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-300 disabled:cursor-wait"
                   title={`${star} estrellas`}
                   aria-label={`Calificar con ${star} estrellas`}
                 />
@@ -234,40 +261,37 @@ export default function RatingWidget({
             );
           })}
         </div>
-
-        {userRating !== null && (
-          <div className="text-center pt-0.5">
-            <span className="text-[11px] text-amber-400/90 font-medium inline-flex items-center gap-1">
-              <Check className="w-3 h-3 text-emerald-400" /> Has votado {userRating} {userRating === 1 ? "estrella" : "estrellas"}
-            </span>
-          </div>
-        )}
       </div>
 
       {/* 3. Barras de Distribución de Votos */}
       {distribution && distribution.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+        <div className="space-y-2 p-4 sm:p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-psiko-muted">
             Distribución de votos
           </p>
-          {distribution.map((dist) => (
-            <div key={dist.star} className="flex items-center gap-3 text-xs">
-              <span className="w-12 text-slate-400 font-medium flex items-center gap-1 justify-end">
-                {dist.star} <Star className="w-3 h-3 fill-amber-400/80 text-amber-400/80" />
-              </span>
-              <div className="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-amber-400 rounded-full transition-all duration-500"
-                  style={{ width: `${dist.percentage}%` }}
-                />
+
+          <div className="space-y-2 pt-1">
+            {distribution.map((dist) => (
+              <div key={dist.star} className="flex items-center gap-3 text-[11px]">
+                <span className="flex w-9 shrink-0 items-center justify-end gap-1 font-medium tabular-nums text-slate-300">
+                  {dist.star}
+                  <Star className="h-3 w-3 fill-amber-300/80 text-amber-300/80" aria-hidden="true" />
+                </span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div
+                    className="h-full rounded-full bg-amber-300/80 transition-all duration-500"
+                    style={{ width: `${dist.percentage}%` }}
+                  />
+                </div>
+                <span className="w-14 shrink-0 text-right tabular-nums text-psiko-muted">
+                  {dist.percentage}%{" "}
+                  <span className="text-[10px] text-psiko-muted">({dist.count})</span>
+                </span>
               </div>
-              <span className="w-16 text-right text-slate-400 font-medium">
-                {dist.percentage}% <span className="text-slate-600 text-[10px]">({dist.count})</span>
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

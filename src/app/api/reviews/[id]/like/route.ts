@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
@@ -66,6 +67,8 @@ export async function POST(
     const count = await prisma.reviewLike.count({
       where: { reviewId: params.id },
     });
+
+    revalidateTag("reviews");
 
     return NextResponse.json({ liked, likesCount: count });
   } catch (error) {

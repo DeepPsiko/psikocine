@@ -17,8 +17,9 @@ export default function SpoilerBlock({ content, hasSpoiler }: SpoilerBlockProps)
         <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">{content}</p>
         {hasSpoiler && (
           <button
+            type="button"
             onClick={() => setRevealed(false)}
-            className="mt-2 text-xs text-slate-500 hover:text-slate-400 flex items-center gap-1 transition-colors"
+            className="mt-2 text-xs text-psiko-muted hover:text-slate-400 flex items-center gap-1 transition-colors"
           >
             <EyeOff className="w-3.5 h-3.5" /> Ocultar spoiler de nuevo
           </button>
@@ -33,10 +34,11 @@ export default function SpoilerBlock({ content, hasSpoiler }: SpoilerBlockProps)
         <AlertTriangle className="h-3.5 w-3.5" />
         <span>Contiene spoilers</span>
       </div>
-      <p className="max-w-sm text-xs text-slate-500">
+      <p className="max-w-sm text-xs text-psiko-muted">
         Esta opinión contiene revelaciones importantes sobre la trama de la película.
       </p>
       <button
+        type="button"
         onClick={() => setRevealed(true)}
         className="mt-1 flex items-center gap-1.5 rounded-lg border border-amber-200/20 bg-amber-200/[0.06] px-4 py-1.5 text-xs font-semibold text-amber-100/80 transition-colors hover:bg-amber-200/[0.1] hover:text-amber-50"
       >

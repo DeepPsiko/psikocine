@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { ratingSchema } from "@/lib/validations";
@@ -40,6 +41,9 @@ export async function POST(
       },
     });
 
+    revalidateTag("movie-catalog");
+    revalidateTag("home-users");
+
     // Recalculate movie statistics
     const stats = await prisma.rating.aggregate({
       where: { movieId: params.id },
@@ -79,6 +83,9 @@ export async function DELETE(
         movieId: params.id,
       },
     });
+
+    revalidateTag("movie-catalog");
+    revalidateTag("home-users");
 
     const stats = await prisma.rating.aggregate({
       where: { movieId: params.id },

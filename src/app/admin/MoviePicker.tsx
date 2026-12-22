@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import { Search, Film, Check } from "lucide-react";
 import { MovieItem } from "@/types";
 
@@ -33,20 +34,20 @@ export default function MoviePicker({
   return (
     <div className="space-y-2.5">
       <div className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+        <Search className="w-4 h-4 absolute left-3 top-2.5 text-psiko-muted" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar por título, director o año..."
-          className="w-full rounded-xl border border-white/[0.08] bg-white/[0.02] py-2 pl-9 pr-4 text-xs text-white placeholder-slate-600 transition-colors focus:border-indigo-400/50 focus:outline-none"
+          className="w-full rounded-xl border border-white/[0.08] bg-white/[0.02] py-2 pl-9 pr-4 text-xs text-white placeholder-psiko-muted transition-colors focus:border-indigo-400/50 focus:outline-none"
         />
       </div>
 
       <div className="max-h-64 divide-y divide-white/[0.05] overflow-y-auto rounded-2xl border border-white/[0.07]">
         {filteredMovies.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">
-            <Film className="w-6 h-6 mx-auto text-slate-600 mb-1.5" />
+            <Film className="w-6 h-6 mx-auto text-psiko-muted mb-1.5" />
             <p>{emptyMessage}</p>
           </div>
         ) : (
@@ -63,10 +64,12 @@ export default function MoviePicker({
                     : "hover:bg-white/[0.04]"
                 }`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={movie.poster}
-                  alt={movie.title}
+                  alt=""
+                  width={40}
+                  height={56}
+                  sizes="40px"
                   className="w-10 h-14 object-cover rounded-lg shrink-0 border border-white/10"
                 />
                 <div className="flex-1 min-w-0">

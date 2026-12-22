@@ -2,11 +2,25 @@ import React from "react";
 import Link from "next/link";
 import { Star, Clock, Heart, BookmarkCheck, ArrowRight } from "lucide-react";
 import MoviePoster from "./MoviePoster";
-import { MovieItem } from "@/types";
+import type { MovieItem } from "@/types";
 import { formatDuration } from "@/lib/utils";
 
+export type MovieCardData = Pick<
+  MovieItem,
+  | "id"
+  | "title"
+  | "year"
+  | "poster"
+  | "duration"
+  | "genres"
+  | "averageRating"
+  | "ratingCount"
+  | "isFavorite"
+  | "isWatched"
+>;
+
 interface MovieCardProps {
-  movie: MovieItem;
+  movie: MovieCardData;
 }
 
 export default function MovieCard({ movie }: MovieCardProps) {
@@ -28,7 +42,7 @@ export default function MovieCard({ movie }: MovieCardProps) {
         <div className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[11px] font-bold text-white backdrop-blur-md ring-1 ring-white/10">
           <Star
             className={`h-3 w-3 ${
-              hasRating ? "fill-amber-400 text-amber-400" : "text-slate-500"
+              hasRating ? "fill-amber-400 text-amber-400" : "text-psiko-muted"
             }`}
           />
           <span className="tabular-nums">
@@ -71,7 +85,7 @@ export default function MovieCard({ movie }: MovieCardProps) {
       <div className="mt-3 flex flex-1 flex-col px-0.5">
         <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
           <span className="truncate text-indigo-400">{mainGenre}</span>
-          <span className="shrink-0 text-slate-500 tabular-nums">
+          <span className="shrink-0 text-psiko-muted tabular-nums">
             {movie.year}
           </span>
         </div>
@@ -80,9 +94,9 @@ export default function MovieCard({ movie }: MovieCardProps) {
           {movie.title}
         </h3>
 
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium text-psiko-muted">
           <span className="flex items-center gap-1 tabular-nums">
-            <Clock className="h-3 w-3 text-slate-600" />
+            <Clock className="h-3 w-3 text-psiko-muted" />
             {movie.duration > 0 ? formatDuration(movie.duration) : "—"}
           </span>
           <span className="tabular-nums">

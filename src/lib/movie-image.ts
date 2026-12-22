@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 const DATA_URI_PATTERN = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const IMAGE_HEADERS = {
-  "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+  "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=3600",
 };
 
 interface CachedImage {
@@ -78,7 +78,7 @@ function loadAllPosters(): Promise<void> {
   if (!cache.postersPromise) {
     cache.postersPromise = (async () => {
       const movies = await prisma.movie.findMany({
-        where: { poster: { not: "" } },
+        where: { poster: { startsWith: "data:" } },
         select: { id: true, poster: true },
       });
 
@@ -157,7 +157,10 @@ export async function serveMovieImage(
   if (!value.startsWith("data:")) {
     return new Response(null, {
       status: 307,
-      headers: { Location: new URL(value, req.url).toString() },
+      headers: {
+        Location: new URL(value, req.url).toString(),
+        ...IMAGE_HEADERS,
+      },
     });
   }
 

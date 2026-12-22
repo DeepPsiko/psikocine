@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { ratingSummary } from "@/lib/movie-select";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   description: "Registro cronológico de todas las películas vistas por el grupo Psikos en sus Sábados de Películas.",
 };
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 const serif = { fontFamily: "Georgia, 'Times New Roman', serif" };
 
@@ -92,7 +93,7 @@ export default async function SaturdayHistoryPage() {
           <h3 className="mt-4 text-base font-bold text-white">
             No hay sábados en el historial todavía
           </h3>
-          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500">
+          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-psiko-muted">
             Cuando se complete la primera votación y sesión, aparecerá
             registrada en esta cronología.
           </p>
@@ -109,7 +110,7 @@ export default async function SaturdayHistoryPage() {
                 >
                   {year}
                 </p>
-                <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600">
+                <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-psiko-muted">
                   {yearEvents.length}{" "}
                   {yearEvents.length === 1 ? "sesión" : "sesiones"}
                 </p>
@@ -134,20 +135,23 @@ export default async function SaturdayHistoryPage() {
                     >
                       <span
                         style={serif}
-                        className="w-5 shrink-0 text-center text-[11px] italic tabular-nums text-slate-600 sm:w-6"
+                        className="w-5 shrink-0 text-center text-[11px] italic tabular-nums text-psiko-muted sm:w-6"
                       >
                         {String(index + 1).padStart(2, "0")}
                       </span>
 
                       <Link
                         href={`/movies/${movie.id}`}
+                        tabIndex={-1}
+                        aria-hidden="true"
                         className="shrink-0 overflow-hidden rounded-md ring-1 ring-white/10 transition-all duration-300 hover:ring-indigo-400/40"
-                        aria-label={`Ver ficha de ${movie.title}`}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src={movie.poster}
-                          alt={movie.title}
+                          alt=""
+                          width={40}
+                          height={60}
+                          sizes="(min-width: 640px) 40px, 36px"
                           className="aspect-[2/3] w-9 object-cover transition-transform duration-500 hover:scale-[1.04] sm:w-10"
                         />
                       </Link>
@@ -160,7 +164,7 @@ export default async function SaturdayHistoryPage() {
                         >
                           {movie.title}
                         </Link>
-                        <p className="mt-1 truncate text-[10.5px] text-slate-500">
+                        <p className="mt-1 truncate text-[10.5px] text-psiko-muted">
                           Dir. {movie.director}
                           {movie.genres.length > 0 && (
                             <>
@@ -177,7 +181,7 @@ export default async function SaturdayHistoryPage() {
                         {ev.notes && (
                           <p
                             style={serif}
-                            className="mt-1 line-clamp-1 text-[11px] italic text-slate-600"
+                            className="mt-1 line-clamp-1 text-[11px] italic text-psiko-muted"
                           >
                             “{ev.notes}”
                           </p>
@@ -190,12 +194,12 @@ export default async function SaturdayHistoryPage() {
                             className={`h-3 w-3 ${
                               avg > 0
                                 ? "fill-indigo-300 text-indigo-300"
-                                : "text-slate-600"
+                                : "text-psiko-muted"
                             }`}
                           />
                           {avg > 0 ? avg.toFixed(1) : "—"}
                         </p>
-                        <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-slate-600">
+                        <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-psiko-muted">
                           {hasVoting
                             ? `${totalVotes} ${
                                 totalVotes === 1 ? "voto" : "votos"

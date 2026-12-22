@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, createSessionToken, setSessionCookie } from "@/lib/auth";
 import { registerSchema } from "@/lib/validations";
@@ -47,6 +48,8 @@ export async function POST(req: Request) {
     });
 
     await setSessionCookie(token);
+
+    revalidateTag("home-users");
 
     return NextResponse.json({
       success: true,

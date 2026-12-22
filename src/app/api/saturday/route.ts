@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { getCurrentSaturdayEvent } from "@/lib/saturday";
+import { NO_STORE_HEADERS } from "@/lib/cache";
 import { saturdayEventSchema } from "@/lib/validations";
 
 export async function GET() {
@@ -9,7 +11,7 @@ export async function GET() {
     const currentUser = await getSessionUser();
     const event = await getCurrentSaturdayEvent(currentUser?.id ?? null);
 
-    return NextResponse.json({ event });
+    return NextResponse.json({ event }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error("Get saturday event error:", error);
     return NextResponse.json({ error: "Error al obtener evento de sábado" }, { status: 500 });
@@ -65,6 +67,8 @@ export async function POST(req: Request) {
         })),
       });
     }
+
+    revalidateTag("saturday-events");
 
     return NextResponse.json({ success: true, event }, { status: 201 });
   } catch (error) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
@@ -28,6 +29,8 @@ export async function PUT(
       where: { id: params.id },
       data: { isBlocked: !targetUser.isBlocked },
     });
+
+    revalidateTag("home-users");
 
     return NextResponse.json({ success: true, isBlocked: updated.isBlocked });
   } catch (error) {

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { storeImageAsset } from "@/lib/blob-storage";
 import { profileSchema } from "@/lib/validations";
 
 export async function PUT(req: Request) {
@@ -35,12 +37,17 @@ export async function PUT(req: Request) {
       }
     }
 
+    const avatarUrl =
+      avatar !== undefined
+        ? await storeImageAsset(avatar || null, `avatars/${user.id}`)
+        : user.avatar;
+
     const updated = await prisma.user.update({
       where: { id: user.id },
       data: {
         name,
         username: username.toLowerCase(),
-        avatar: avatar !== undefined ? (avatar && avatar.trim() ? avatar : null) : user.avatar,
+        avatar: avatarUrl,
         bio: bio || "",
       },
       select: {
@@ -55,6 +62,9 @@ export async function PUT(req: Request) {
         createdAt: true,
       },
     });
+
+    revalidateTag("reviews");
+    revalidateTag("home-users");
 
     return NextResponse.json({
       success: true,

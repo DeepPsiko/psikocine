@@ -157,7 +157,7 @@ export default function NewMoviePage() {
               placeholder="ej. El Viaje de Chihiro"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -168,7 +168,7 @@ export default function NewMoviePage() {
               placeholder="ej. Sen to Chihiro no Kamikakushi"
               value={originalTitle}
               onChange={(e) => setOriginalTitle(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -187,7 +187,7 @@ export default function NewMoviePage() {
               placeholder="2024"
               value={year}
               onChange={(e) => setYear(e.target.value ? parseInt(e.target.value) : "")}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -202,7 +202,7 @@ export default function NewMoviePage() {
               placeholder="120"
               value={duration}
               onChange={(e) => setDuration(e.target.value ? parseInt(e.target.value) : "")}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -213,7 +213,7 @@ export default function NewMoviePage() {
               placeholder="ej. Estados Unidos, Japón"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -230,7 +230,7 @@ export default function NewMoviePage() {
               placeholder="ej. Denis Villeneuve"
               value={director}
               onChange={(e) => setDirector(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -244,7 +244,7 @@ export default function NewMoviePage() {
               placeholder="ej. Ryan Gosling, Harrison Ford, Ana de Armas"
               value={cast}
               onChange={(e) => setCast(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -280,7 +280,7 @@ export default function NewMoviePage() {
             placeholder="Resumen atractivo de la trama..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
           />
         </div>
 

@@ -90,13 +90,13 @@ export default function MovieImageUploader({
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-slate-600 gap-1.5 p-2 text-center select-none">
+            <div className="w-full h-full flex flex-col items-center justify-center text-psiko-muted gap-1.5 p-2 text-center select-none">
               {isPoster ? (
                 <Film className="w-6 h-6 text-slate-700" />
               ) : (
                 <ImageIcon className="w-6 h-6 text-slate-700" />
               )}
-              <span className="text-[10px] font-semibold text-slate-500">
+              <span className="text-[10px] font-semibold text-psiko-muted">
                 {isPoster ? "Sin póster" : "Sin fondo"}
               </span>
             </div>
@@ -185,7 +185,7 @@ export default function MovieImageUploader({
               value={value.startsWith("data:") ? "" : value}
               onChange={(e) => onChange(e.target.value)}
               placeholder="O pega una URL de internet..."
-              className="w-full bg-slate-950 border border-slate-800/80 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800/80 rounded-xl px-3 py-1.5 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>

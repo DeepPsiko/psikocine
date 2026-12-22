@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Bookmark, CheckCircle2, Trash2, Film, Clock, Star } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { MovieItem } from "@/types";
@@ -120,7 +121,7 @@ export default function WatchlistClient({ initialMovies }: WatchlistClientProps)
       {/* Movies Grid */}
       {filtered.length === 0 ? (
         <div className="bg-psiko-card rounded-3xl p-12 border border-psiko-border text-center space-y-4">
-          <Film className="w-12 h-12 text-slate-600 mx-auto" />
+          <Film className="w-12 h-12 text-psiko-muted mx-auto" />
           <h3 className="text-base font-bold text-white">No hay películas en esta lista</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
             Explora el catálogo y pulsa &quot;Quiero verla&quot; en las películas que te interesen para guardarlas aquí.
@@ -139,11 +140,18 @@ export default function WatchlistClient({ initialMovies }: WatchlistClientProps)
               key={movie.id}
               className="bg-psiko-card rounded-2xl p-4 border border-psiko-border hover:border-indigo-500/40 transition-all flex gap-4 group"
             >
-              <Link href={`/movies/${movie.id}`} className="shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <Link
+                href={`/movies/${movie.id}`}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <Image
                   src={movie.poster}
-                  alt={movie.title}
+                  alt=""
+                  width={80}
+                  height={120}
+                  sizes="80px"
                   className="w-20 aspect-[2/3] object-cover rounded-xl border border-slate-700 group-hover:border-indigo-400 transition-colors"
                 />
               </Link>
@@ -154,7 +162,7 @@ export default function WatchlistClient({ initialMovies }: WatchlistClientProps)
                     <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 truncate">
                       {movie.genres?.[0]?.name || "Película"}
                     </span>
-                    <span className="text-[11px] text-slate-500">{movie.year}</span>
+                    <span className="text-[11px] text-psiko-muted">{movie.year}</span>
                   </div>
 
                   <Link
@@ -193,7 +201,7 @@ export default function WatchlistClient({ initialMovies }: WatchlistClientProps)
 
                   <button
                     onClick={() => handleRemove(movie.id)}
-                    className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                    className="p-1.5 text-psiko-muted hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
                     title="Eliminar de mi lista"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

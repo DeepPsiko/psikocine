@@ -1,8 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { MOVIE_BASE_SELECT, mapMovieBase, ratingSummary } from "@/lib/movie-select";
-import { MovieItem } from "@/types";
+import { ratingSummary } from "@/lib/movie-select";
 import RankingsExplorer, { RankingGroup } from "./RankingsExplorer";
 
 export const metadata: Metadata = {
@@ -11,13 +10,20 @@ export const metadata: Metadata = {
     "Las mejores películas calificadas, más votadas, comentadas y favoritas por la comunidad cinéfila de Psikos.",
 };
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function RankingsPage() {
   const [rawMovies, ratingStats] = await Promise.all([
     prisma.movie.findMany({
       select: {
-        ...MOVIE_BASE_SELECT,
+        id: true,
+        title: true,
+        poster: true,
+        year: true,
+        director: true,
+        genres: {
+          select: { genre: { select: { name: true } } },
+        },
         _count: { select: { reviews: true, favorites: true } },
       },
     }),
@@ -30,24 +36,29 @@ export default async function RankingsPage() {
 
   const ratingStatsByMovie = new Map(ratingStats.map((s) => [s.movieId, s]));
 
-  const movies: (MovieItem & { favoritesTotal: number })[] = rawMovies.map(
-    (m) => {
-      const { averageRating, ratingCount } = ratingSummary(
-        ratingStatsByMovie.get(m.id)
-      );
+  const movies = rawMovies.map((m) => {
+    const { averageRating, ratingCount } = ratingSummary(
+      ratingStatsByMovie.get(m.id)
+    );
 
-      return {
-        ...mapMovieBase(m),
-        averageRating,
-        ratingCount,
-        reviewCount: m._count.reviews,
-        favoritesTotal: m._count.favorites,
-      };
-    }
-  );
+    return {
+      id: m.id,
+      title: m.title,
+      poster: m.poster.startsWith("data:")
+        ? `/api/movies/${m.id}/poster`
+        : m.poster,
+      year: m.year,
+      director: m.director,
+      genres: m.genres.map((g) => g.genre.name),
+      averageRating,
+      ratingCount,
+      reviewCount: m._count.reviews,
+      favoritesTotal: m._count.favorites,
+    };
+  });
 
   const toEntry = (
-    m: MovieItem & { favoritesTotal: number },
+    m: (typeof movies)[number],
     metric: string
   ) => ({
     id: m.id,
@@ -55,7 +66,7 @@ export default async function RankingsPage() {
     poster: m.poster,
     year: m.year,
     director: m.director,
-    genres: m.genres.map((g) => g.name),
+    genres: m.genres,
     averageRating: m.averageRating,
     ratingCount: m.ratingCount,
     metric,

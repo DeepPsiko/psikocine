@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
@@ -41,6 +42,8 @@ export async function POST(
       where: { id: params.id },
       data: { status: "ENDED" },
     });
+
+    revalidateTag("saturday-events");
 
     return NextResponse.json({ success: true, event: updated });
   } catch (error) {

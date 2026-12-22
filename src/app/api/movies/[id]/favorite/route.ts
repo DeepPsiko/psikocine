@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
@@ -25,6 +26,7 @@ export async function POST(
       await prisma.favorite.delete({
         where: { id: existing.id },
       });
+      revalidateTag("home-users");
       return NextResponse.json({ isFavorite: false });
     } else {
       await prisma.favorite.create({
@@ -33,6 +35,7 @@ export async function POST(
           movieId: params.id,
         },
       });
+      revalidateTag("home-users");
       return NextResponse.json({ isFavorite: true });
     }
   } catch (error) {

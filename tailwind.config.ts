@@ -27,7 +27,7 @@ const config: Config = {
           red: "#e11d48",
           purple: "#8b5cf6",
           blue: "#3b82f6",
-          muted: "#94a3b8",
+          muted: "#748399",
         },
       },
       fontFamily: {

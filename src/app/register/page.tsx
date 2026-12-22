@@ -80,10 +80,10 @@ export default function RegisterPage() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="¿Cómo te dicen? (ej. Diego, Sofi, ElCinéfilo)"
                 required
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
             </div>
-            <p className="text-[11px] text-slate-500">Es el nombre visible que aparecerá en tus opiniones.</p>
+            <p className="text-[11px] text-psiko-muted">Es el nombre visible que aparecerá en tus opiniones.</p>
           </div>
 
           {/* Usuario (@) */}
@@ -98,10 +98,10 @@ export default function RegisterPage() {
                 placeholder="diego_cine (sin espacios ni símbolos raros)"
                 required
                 pattern="^[a-zA-Z0-9_]+$"
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
             </div>
-            <p className="text-[11px] text-slate-500">Tu identificador único para iniciar sesión.</p>
+            <p className="text-[11px] text-psiko-muted">Tu identificador único para iniciar sesión.</p>
           </div>
 
           {/* Contraseña */}
@@ -116,7 +116,7 @@ export default function RegisterPage() {
                 placeholder="Mínimo 6 caracteres"
                 required
                 minLength={6}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
             </div>
           </div>

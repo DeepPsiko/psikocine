@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Plus,
   Film,
@@ -12,6 +13,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import ProposeMovieModal from "@/components/ProposeMovieModal";
+import MoviePoster from "@/components/MoviePoster";
 import { useToast } from "@/components/Toast";
 import { SaturdayEventItem, SafeUser } from "@/types";
 import { formatDuration } from "@/lib/utils";
@@ -105,7 +107,7 @@ export default function SaturdayClient({
           >
             <History className="h-4 w-4 text-indigo-300" />
             <span>Ver historial</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-slate-500 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-200" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-psiko-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-slate-200" />
           </Link>
         </div>
       </div>
@@ -157,11 +159,13 @@ export default function SaturdayClient({
               aria-hidden="true"
               className="pointer-events-none absolute -inset-x-4 -inset-y-10 -z-10 overflow-hidden sm:-inset-x-6 lg:-inset-x-8"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={winner.backdrop}
                 alt=""
-                className="h-full w-full object-cover opacity-[0.16]"
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover opacity-[0.16]"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-psiko-dark via-psiko-dark/80 to-psiko-dark/20" />
               <div className="absolute inset-0 bg-gradient-to-t from-psiko-dark via-transparent to-psiko-dark" />
@@ -171,15 +175,18 @@ export default function SaturdayClient({
           <div className="flex flex-col items-center gap-8 md:flex-row md:items-center md:gap-12">
             <Link
               href={`/movies/${winner.id}`}
+              tabIndex={-1}
+              aria-hidden="true"
               className="group relative w-44 shrink-0 sm:w-52 lg:w-56"
-              aria-label={`Ver ficha de ${winner.title}`}
             >
               <div className="overflow-hidden rounded-2xl shadow-[0_32px_80px_-24px_rgba(0,0,0,0.95)] ring-1 ring-white/10 transition-all duration-300 group-hover:ring-indigo-400/40">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <MoviePoster
                   src={winner.poster}
-                  alt={winner.title}
-                  className="aspect-[2/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  title={winner.title}
+                  year={winner.year}
+                  priority
+                  sizes="(min-width: 1024px) 224px, (min-width: 640px) 208px, 176px"
+                  className="[&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-out group-hover:[&_img]:scale-[1.03]"
                 />
               </div>
             </Link>
@@ -192,23 +199,23 @@ export default function SaturdayClient({
               <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[13px] text-slate-400 md:justify-start">
                 {winner.genres.slice(0, 2).map((g, i) => (
                   <React.Fragment key={g.id}>
-                    {i > 0 && <span className="text-slate-600">/</span>}
+                    {i > 0 && <span className="text-psiko-muted">/</span>}
                     <span className="font-semibold text-slate-200">
                       {g.name}
                     </span>
                   </React.Fragment>
                 ))}
                 {winner.genres.length > 0 && (
-                  <span className="text-slate-600">/</span>
+                  <span className="text-psiko-muted">/</span>
                 )}
                 <span className="tabular-nums">{winner.year}</span>
-                <span className="text-slate-600">/</span>
+                <span className="text-psiko-muted">/</span>
                 <span className="tabular-nums">
                   {formatDuration(winner.duration)}
                 </span>
                 {winner.director && (
                   <>
-                    <span className="text-slate-600">/</span>
+                    <span className="text-psiko-muted">/</span>
                     <span>
                       Dir.{" "}
                       <span className="font-medium text-slate-200">
@@ -241,7 +248,7 @@ export default function SaturdayClient({
                     className={`h-4 w-4 ${
                       winner.averageRating > 0
                         ? "fill-indigo-300 text-indigo-300"
-                        : "text-slate-600"
+                        : "text-psiko-muted"
                     }`}
                   />
                   <span className="text-sm font-black tabular-nums text-white">
@@ -249,7 +256,7 @@ export default function SaturdayClient({
                       ? winner.averageRating.toFixed(1)
                       : "—"}
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-psiko-muted">
                     / 5 ·{" "}
                     {winner.ratingCount > 0
                       ? `${winner.ratingCount} ${
@@ -270,17 +277,17 @@ export default function SaturdayClient({
           <div className="border-b border-white/[0.07] pb-4">
             <h2 className="text-2xl font-black tracking-[-0.025em] text-white sm:text-[28px]">
               Películas candidatas{" "}
-              <span className="text-slate-500">({event.candidates.length})</span>
+              <span className="text-psiko-muted">({event.candidates.length})</span>
             </h2>
           </div>
 
           {event.candidates.length === 0 ? (
             <div className="flex flex-col items-center rounded-3xl border border-white/[0.07] bg-white/[0.02] p-12 text-center">
-              <Film className="mx-auto h-10 w-10 text-slate-600" />
+              <Film className="mx-auto h-10 w-10 text-psiko-muted" />
               <h3 className="mt-3 text-base font-bold text-white">
                 Aún no hay candidatas propuestas
               </h3>
-              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500">
+              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-psiko-muted">
                 Sé el primero en proponer una película del catálogo para la
                 votación de este sábado.
               </p>
@@ -306,19 +313,22 @@ export default function SaturdayClient({
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                       {/* Left: rank + poster + title */}
                       <div className="flex min-w-0 items-center gap-4">
-                        <span className="w-7 shrink-0 text-center font-mono text-[11px] tabular-nums text-slate-600">
+                        <span className="w-7 shrink-0 text-center font-mono text-[11px] tabular-nums text-psiko-muted">
                           {String(cand.rank).padStart(2, "0")}
                         </span>
 
                         <Link
                           href={`/movies/${cand.movie.id}`}
+                          tabIndex={-1}
+                          aria-hidden="true"
                           className="shrink-0 overflow-hidden rounded-lg ring-1 ring-white/10 transition-all duration-300 hover:ring-indigo-400/40"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <MoviePoster
                             src={cand.movie.poster}
-                            alt={cand.movie.title}
-                            className="aspect-[2/3] w-14 object-cover transition-transform duration-500 group-hover:scale-[1.02] sm:w-16"
+                            title={cand.movie.title}
+                            year={cand.movie.year}
+                            sizes="(min-width: 640px) 64px, 56px"
+                            className="[&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.02]"
                           />
                         </Link>
 
@@ -329,10 +339,10 @@ export default function SaturdayClient({
                           >
                             {cand.movie.title}
                           </Link>
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="mt-0.5 text-xs text-psiko-muted">
                             {cand.movie.year} · Dir. {cand.movie.director}
                           </p>
-                          <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-600">
+                          <p className="mt-1 flex items-center gap-1 text-[11px] text-psiko-muted">
                             Propuesta por{" "}
                             <span className="text-slate-400">
                               @{cand.proposedBy.username}
@@ -347,7 +357,7 @@ export default function SaturdayClient({
                           <span className="font-black tabular-nums text-white">
                             {cand.votesCount}
                           </span>
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-psiko-muted">
                             {cand.votesCount === 1 ? "voto" : "votos"}
                           </span>
                           <span className="mx-0.5 h-3 w-px bg-white/10" />

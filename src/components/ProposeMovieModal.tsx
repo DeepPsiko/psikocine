@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { Film, Plus, Search, X, Check } from "lucide-react";
 import { useToast } from "./Toast";
 import { MovieItem } from "@/types";
@@ -122,7 +123,7 @@ export default function ProposeMovieModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por título o director..."
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -133,7 +134,7 @@ export default function ProposeMovieModal({
             <div className="py-12 text-center text-xs text-slate-400">Cargando catálogo...</div>
           ) : filteredMovies.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400">
-              <Film className="w-8 h-8 mx-auto text-slate-600 mb-2" />
+              <Film className="w-8 h-8 mx-auto text-psiko-muted mb-2" />
               <p>No se encontraron películas disponibles para proponer.</p>
             </div>
           ) : (
@@ -149,10 +150,12 @@ export default function ProposeMovieModal({
                       : "bg-slate-900/40 border-slate-800/60 hover:bg-slate-800/60 hover:border-slate-700"
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={movie.poster}
-                    alt={movie.title}
+                    alt=""
+                    width={48}
+                    height={64}
+                    sizes="48px"
                     className="w-12 h-16 object-cover rounded-lg shrink-0"
                   />
                   <div className="flex-1 min-w-0">

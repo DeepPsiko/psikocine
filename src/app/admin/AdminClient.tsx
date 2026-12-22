@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Film,
@@ -366,7 +367,7 @@ export default function AdminClient({
             className={`whitespace-nowrap border-b-2 pb-3 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors ${
               activeTab === tab
                 ? "border-indigo-400 text-white"
-                : "border-transparent text-slate-500 hover:text-slate-200"
+                : "border-transparent text-psiko-muted hover:text-slate-200"
             }`}
           >
             {label}
@@ -389,7 +390,7 @@ export default function AdminClient({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="border-b border-white/[0.06] bg-white/[0.02] font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-white/[0.06] bg-white/[0.02] font-semibold uppercase tracking-wider text-psiko-muted">
                 <tr>
                   <th className="p-4">Película</th>
                   <th className="p-4">Director</th>
@@ -402,10 +403,12 @@ export default function AdminClient({
                 {pagedMovies.map((m) => (
                   <tr key={m.id} className="transition-colors hover:bg-white/[0.03]">
                     <td className="p-4 flex items-center gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={m.poster}
-                        alt={m.title}
+                        alt=""
+                        width={40}
+                        height={56}
+                        sizes="40px"
                         className="w-10 h-14 object-cover rounded-lg shrink-0 ring-1 ring-white/10"
                       />
                       <div>
@@ -415,14 +418,14 @@ export default function AdminClient({
                         >
                           {m.title}
                         </Link>
-                        <p className="text-[10px] text-slate-500">{m.genres.map((g) => g.name).join(", ")}</p>
+                        <p className="text-[10px] text-psiko-muted">{m.genres.map((g) => g.name).join(", ")}</p>
                       </div>
                     </td>
                     <td className="p-4">{m.director}</td>
                     <td className="p-4 text-slate-400">{m.year}</td>
                     <td className="p-4 font-bold text-amber-300/90">
                       {m.averageRating > 0 ? m.averageRating.toFixed(1) : "—"}{" "}
-                      <span className="font-medium text-slate-500">({m.ratingCount})</span>
+                      <span className="font-medium text-psiko-muted">({m.ratingCount})</span>
                     </td>
                     <td className="p-4 text-right space-x-2">
                       <Link
@@ -460,7 +463,7 @@ export default function AdminClient({
                     className={`h-8 min-w-8 rounded-lg border px-2 text-[11px] font-bold tabular-nums transition-colors ${
                       currentMoviesPage === n
                         ? "border-indigo-400/40 bg-indigo-500/15 text-indigo-200"
-                        : "border-white/[0.08] text-slate-500 hover:border-white/20 hover:text-white"
+                        : "border-white/[0.08] text-psiko-muted hover:border-white/20 hover:text-white"
                     }`}
                   >
                     {n}
@@ -487,7 +490,7 @@ export default function AdminClient({
                   ? "Programar Película Directa para el Sábado"
                   : "Crear Nueva Convocatoria de Sábado"}
               </h3>
-              <p className="text-xs leading-relaxed text-slate-500">
+              <p className="text-xs leading-relaxed text-psiko-muted">
                 {createMode === "DIRECT"
                   ? "Elige una película del catálogo y quedará confirmada sin abrir votación. La fecha se guardará automáticamente como el día de hoy."
                   : "Abre una votación para que los miembros propongan candidatas y voten. No hay límite de tiempo: permanece abierta hasta que la cierres, y ese día se guardará como la fecha del sábado."}
@@ -644,7 +647,7 @@ export default function AdminClient({
                           </p>
                           {s.winnerMovie && (
                             <p className="mt-1 text-xs font-semibold text-slate-300">
-                              <span className="text-slate-500">
+                              <span className="text-psiko-muted">
                                 {isDirectSelection ? "Película:" : "Ganador:"}
                               </span>{" "}
                               {s.winnerMovie.title}
@@ -689,7 +692,7 @@ export default function AdminClient({
 
                           <button
                             onClick={() => handleDeleteSaturday(s.id, s.title)}
-                            className="rounded-xl border border-white/[0.08] p-2 text-slate-500 transition-colors hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400"
+                            className="rounded-xl border border-white/[0.08] p-2 text-psiko-muted transition-colors hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400"
                             title="Eliminar sábado"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -754,8 +757,8 @@ export default function AdminClient({
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2 text-xs">
                     <span className="font-bold text-white">{rev.user.name}</span>
-                    <span className="text-slate-500">@{rev.user.username}</span>
-                    <span className="text-slate-500">sobre</span>
+                    <span className="text-psiko-muted">@{rev.user.username}</span>
+                    <span className="text-psiko-muted">sobre</span>
                     <span className="font-semibold text-indigo-400">{rev.movieTitle}</span>
                     {rev.hasSpoiler && (
                       <span className="text-[10px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-bold">
@@ -768,7 +771,7 @@ export default function AdminClient({
 
                 <button
                   onClick={() => handleDeleteReview(rev.id)}
-                  className="shrink-0 rounded-lg p-2 text-slate-500 transition-colors hover:bg-rose-500/10 hover:text-rose-400"
+                  className="shrink-0 rounded-lg p-2 text-psiko-muted transition-colors hover:bg-rose-500/10 hover:text-rose-400"
                   title="Eliminar comentario"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -788,7 +791,7 @@ export default function AdminClient({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="border-b border-white/[0.06] bg-white/[0.02] font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-white/[0.06] bg-white/[0.02] font-semibold uppercase tracking-wider text-psiko-muted">
                 <tr>
                   <th className="p-4">Usuario</th>
                   <th className="p-4">Rol</th>
@@ -808,7 +811,7 @@ export default function AdminClient({
                       />
                       <div>
                         <span className="font-bold text-white">{u.name}</span>
-                        <p className="text-[10px] text-slate-500">@{u.username}</p>
+                        <p className="text-[10px] text-psiko-muted">@{u.username}</p>
                       </div>
                     </td>
                     <td className="p-4">

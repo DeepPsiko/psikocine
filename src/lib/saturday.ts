@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { SaturdayEventItem } from "@/types";
 
@@ -60,7 +61,7 @@ export const SATURDAY_EVENT_SELECT = Prisma.validator<Prisma.SaturdayEventSelect
       _count: { select: { votes: true } },
     },
   },
-  votes: { select: { userId: true, candidateId: true } },
+  _count: { select: { votes: true } },
 });
 
 export type RawSaturdayEvent = Prisma.SaturdayEventGetPayload<{
@@ -75,12 +76,9 @@ function averageRating(ratings: { value: number }[]) {
 
 export function formatSaturdayEvent(
   raw: RawSaturdayEvent,
-  currentUserId: string | null
+  userVotedCandidateId: string | null = null
 ): SaturdayEventItem {
-  const totalVotes = raw.votes.length;
-  const userVote = currentUserId
-    ? raw.votes.find((v) => v.userId === currentUserId)
-    : null;
+  const totalVotes = raw._count.votes;
 
   const sortedCandidates = [...raw.candidates].sort(
     (a, b) => b._count.votes - a._count.votes
@@ -119,7 +117,7 @@ export function formatSaturdayEvent(
       : null,
     notes: raw.notes,
     totalVotes,
-    userVotedCandidateId: userVote?.candidateId || null,
+    userVotedCandidateId,
     candidates: sortedCandidates.map((c, index) => {
       const votesCount = c._count.votes;
       const percentage = totalVotes > 0 ? Math.round((votesCount / totalVotes) * 100) : 0;
@@ -156,7 +154,7 @@ export function formatSaturdayEvent(
  * Both queries run in parallel to avoid sequential round-trips when there is
  * no active event (the common case).
  */
-export async function findCurrentSaturdayEvent(): Promise<RawSaturdayEvent | null> {
+async function loadCurrentSaturdayEvent(): Promise<RawSaturdayEvent | null> {
   const [active, latest] = await Promise.all([
     prisma.saturdayEvent.findFirst({
       where: { status: { in: ["VOTING", "SCHEDULED"] } },
@@ -174,9 +172,38 @@ export async function findCurrentSaturdayEvent(): Promise<RawSaturdayEvent | nul
   return null;
 }
 
+// Public event data (no per-user vote) is shared and revalidated on demand.
+const getCachedCurrentSaturdayEvent = unstable_cache(
+  async () => {
+    const raw = await loadCurrentSaturdayEvent();
+    return raw ? formatSaturdayEvent(raw, null) : null;
+  },
+  ["current-saturday-event"],
+  {
+    revalidate: 60,
+    tags: ["saturday-events"],
+  }
+);
+
 export async function getCurrentSaturdayEvent(
   currentUserId: string | null
 ): Promise<SaturdayEventItem | null> {
-  const raw = await findCurrentSaturdayEvent();
-  return raw ? formatSaturdayEvent(raw, currentUserId) : null;
+  const event = await getCachedCurrentSaturdayEvent();
+  if (!event) return null;
+  if (!currentUserId) return event;
+
+  const vote = await prisma.saturdayVote.findUnique({
+    where: {
+      saturdayId_userId: {
+        saturdayId: event.id,
+        userId: currentUserId,
+      },
+    },
+    select: { candidateId: true },
+  });
+
+  return {
+    ...event,
+    userVotedCandidateId: vote?.candidateId ?? null,
+  };
 }

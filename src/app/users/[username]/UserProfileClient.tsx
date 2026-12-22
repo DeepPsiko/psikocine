@@ -87,7 +87,7 @@ export default function UserProfileClient({
               </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500 pt-1">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-psiko-muted pt-1">
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" /> Miembro desde {formatDate(profileUser.createdAt)}
               </span>
@@ -100,7 +100,7 @@ export default function UserProfileClient({
                   <Film className="w-4 h-4 text-slate-400" />
                   {profileUser.ratingsCount}
                 </p>
-                <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
+                <p className="text-[10px] text-psiko-muted uppercase tracking-wider font-semibold mt-0.5">
                   Películas calificadas
                 </p>
               </div>
@@ -110,7 +110,7 @@ export default function UserProfileClient({
                   <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                   {profileUser.averageGiven}
                 </p>
-                <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
+                <p className="text-[10px] text-psiko-muted uppercase tracking-wider font-semibold mt-0.5">
                   Promedio de votos
                 </p>
               </div>
@@ -120,7 +120,7 @@ export default function UserProfileClient({
                   <Eye className="w-4 h-4 text-emerald-400" />
                   {profileUser.watchedCount}
                 </p>
-                <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
+                <p className="text-[10px] text-psiko-muted uppercase tracking-wider font-semibold mt-0.5">
                   Películas vistas
                 </p>
               </div>
@@ -130,7 +130,7 @@ export default function UserProfileClient({
                   <MessageSquare className="w-4 h-4 text-sky-400" />
                   {profileUser.reviewsCount}
                 </p>
-                <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mt-0.5">
+                <p className="text-[10px] text-psiko-muted uppercase tracking-wider font-semibold mt-0.5">
                   Opiniones dejadas
                 </p>
               </div>

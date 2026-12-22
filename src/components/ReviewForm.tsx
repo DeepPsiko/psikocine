@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { MessageSquare, Send, AlertTriangle } from "lucide-react";
+import Link from "next/link";
+import { MessageSquare, Send, AlertTriangle, ArrowRight } from "lucide-react";
 import { useToast } from "./Toast";
 import { ReviewItem } from "@/types";
 
@@ -59,18 +60,33 @@ export default function ReviewForm({
 
   if (!isAuthenticated) {
     return (
-      <div className="bg-psiko-card rounded-2xl p-6 border border-psiko-border text-center">
-        <MessageSquare className="w-8 h-8 text-indigo-400 mx-auto mb-2" />
-        <p className="text-sm font-semibold text-white">¿Qué te pareció la película?</p>
-        <p className="text-xs text-slate-400 mt-1 mb-4">
+      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-6 py-8 text-center sm:px-8">
+        <div className="flex items-center justify-center gap-3">
+          <span
+            aria-hidden="true"
+            className="h-px w-6 bg-gradient-to-r from-transparent to-indigo-400/70"
+          />
+          <p className="font-serif text-sm italic leading-none text-indigo-200/80">
+            Únete a la conversación
+          </p>
+        </div>
+        <h3 className="mt-3 text-lg font-bold tracking-[-0.01em] text-white sm:text-xl">
+          ¿Qué te pareció la película?
+        </h3>
+        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-psiko-muted sm:text-[13px]">
           Inicia sesión para compartir tu opinión con el grupo de Psikos.
         </p>
-        <a
+        <Link
           href="/login"
-          className="inline-block px-4 py-2 bg-slate-800 hover:bg-slate-700 text-indigo-300 font-semibold text-xs rounded-xl transition-colors border border-indigo-500/30"
+          className="group mt-5 inline-flex h-11 items-stretch overflow-hidden rounded-[10px] bg-amber-50 text-psiko-darker shadow-[0_14px_36px_-16px_rgba(234,179,8,0.45)] transition-all duration-300 hover:bg-white"
         >
-          Iniciar sesión para comentar
-        </a>
+          <span className="flex items-center pl-5 pr-4 text-[11.5px] font-bold uppercase leading-none tracking-[0.15em]">
+            Iniciar sesión para comentar
+          </span>
+          <span className="flex w-10 items-center justify-center border-l border-dashed border-psiko-darker/30">
+            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </span>
+        </Link>
       </div>
     );
   }
@@ -78,11 +94,18 @@ export default function ReviewForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-psiko-card rounded-2xl p-5 border border-psiko-border space-y-4"
+      className="space-y-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5"
     >
-      <div className="flex items-center gap-2 text-white font-bold text-sm">
-        <MessageSquare className="w-4 h-4 text-indigo-400" />
-        <span>Escribe tu opinión</span>
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-400/25 bg-indigo-400/[0.08] text-indigo-200">
+          <MessageSquare className="h-3.5 w-3.5" />
+        </span>
+        <div>
+          <p className="text-sm font-bold text-white">Escribe tu opinión</p>
+          <p className="text-[11px] text-psiko-muted">
+            Comparte tu lectura con el club
+          </p>
+        </div>
       </div>
 
       <textarea
@@ -90,28 +113,28 @@ export default function ReviewForm({
         onChange={(e) => setContent(e.target.value)}
         placeholder="Comparte qué te gustó, detalles de la dirección, interpretaciones o si la recomiendas al grupo..."
         rows={4}
-        className="w-full bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+        className="w-full resize-y rounded-xl border border-white/[0.08] bg-psiko-darker/50 p-3.5 text-sm text-slate-100 placeholder-psiko-muted transition-colors focus:border-indigo-400/50 focus:outline-none"
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-slate-300">
           <input
             type="checkbox"
             checked={hasSpoiler}
             onChange={(e) => setHasSpoiler(e.target.checked)}
-            className="w-4 h-4 rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+            className="h-4 w-4 accent-indigo-500"
           />
-          <span className="flex items-center gap-1 font-medium">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Contiene spoilers
+          <span className="flex items-center gap-1.5 font-medium">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-300/90" /> Contiene spoilers
           </span>
         </label>
 
         <button
           type="submit"
           disabled={submitting || !content.trim()}
-          className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-950/40 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-amber-50 px-5 text-[11.5px] font-bold uppercase tracking-[0.12em] text-psiko-darker transition-colors duration-300 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Send className="w-3.5 h-3.5" />
+          <Send className="h-3.5 w-3.5" />
           <span>{submitting ? "Publicando..." : "Publicar opinión"}</span>
         </button>
       </div>

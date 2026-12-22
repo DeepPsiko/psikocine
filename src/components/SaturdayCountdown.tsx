@@ -55,28 +55,28 @@ export default function SaturdayCountdown({ deadline, onFinish }: SaturdayCountd
     <div className="flex items-center gap-2">
       <div className="flex flex-col items-center bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-1.5 min-w-[50px]">
         <span className="text-lg font-black text-indigo-400 leading-none">{timeLeft.days}</span>
-        <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold mt-1">Días</span>
+        <span className="text-[9px] uppercase tracking-wider text-psiko-muted font-bold mt-1">Días</span>
       </div>
-      <span className="text-slate-600 font-bold">:</span>
+      <span className="text-psiko-muted font-bold">:</span>
       <div className="flex flex-col items-center bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-1.5 min-w-[50px]">
         <span className="text-lg font-black text-white leading-none">
           {String(timeLeft.hours).padStart(2, "0")}
         </span>
-        <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold mt-1">Horas</span>
+        <span className="text-[9px] uppercase tracking-wider text-psiko-muted font-bold mt-1">Horas</span>
       </div>
-      <span className="text-slate-600 font-bold">:</span>
+      <span className="text-psiko-muted font-bold">:</span>
       <div className="flex flex-col items-center bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-1.5 min-w-[50px]">
         <span className="text-lg font-black text-white leading-none">
           {String(timeLeft.minutes).padStart(2, "0")}
         </span>
-        <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold mt-1">Min</span>
+        <span className="text-[9px] uppercase tracking-wider text-psiko-muted font-bold mt-1">Min</span>
       </div>
-      <span className="text-slate-600 font-bold">:</span>
+      <span className="text-psiko-muted font-bold">:</span>
       <div className="flex flex-col items-center bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-1.5 min-w-[50px]">
         <span className="text-lg font-black text-rose-400 leading-none">
           {String(timeLeft.seconds).padStart(2, "0")}
         </span>
-        <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold mt-1">Seg</span>
+        <span className="text-[9px] uppercase tracking-wider text-psiko-muted font-bold mt-1">Seg</span>
       </div>
     </div>
   );

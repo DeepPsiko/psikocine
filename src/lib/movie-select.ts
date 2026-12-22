@@ -37,6 +37,7 @@ export const MOVIE_LIST_SELECT = {
   originalTitle: true,
   year: true,
   description: true,
+  poster: true,
   duration: true,
   director: true,
   cast: true,
@@ -94,13 +95,17 @@ export function moviePosterUrl(movieId: string) {
 }
 
 export function mapMovieListBase(m: MovieListBase) {
+  const poster = m.poster?.trim();
   return {
     id: m.id,
     title: m.title,
     originalTitle: m.originalTitle,
     year: m.year,
     description: m.description,
-    poster: moviePosterUrl(m.id),
+    poster:
+      !poster || poster.startsWith("data:")
+        ? moviePosterUrl(m.id)
+        : poster,
     backdrop: null as string | null,
     duration: m.duration,
     director: m.director,

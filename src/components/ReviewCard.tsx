@@ -26,6 +26,7 @@ interface ReviewCardProps {
   currentUser: SafeUser | null;
   showMovie?: boolean;
   flat?: boolean;
+  editorial?: boolean;
   onReviewDeleted?: (id: string) => void;
   onReviewUpdated?: (updatedReview: ReviewItem) => void;
 }
@@ -35,6 +36,7 @@ export default function ReviewCard({
   currentUser,
   showMovie = false,
   flat = false,
+  editorial = false,
   onReviewDeleted,
   onReviewUpdated,
 }: ReviewCardProps) {
@@ -145,33 +147,52 @@ export default function ReviewCard({
     }
   };
 
+  const wrapperClass = editorial
+    ? "py-6 first:pt-0 last:pb-0"
+    : flat
+      ? "pb-1"
+      : "bg-psiko-card rounded-2xl p-5 border border-psiko-border";
+
+  const dividerClass = editorial ? "border-white/[0.07]" : "border-slate-800/80";
+
   return (
-    <div
-      className={
-        flat
-          ? "pb-1"
-          : "bg-psiko-card rounded-2xl p-5 border border-psiko-border"
-      }
-    >
+    <div className={wrapperClass}>
       {/* Movie Info Banner */}
       {showMovie && review.movie && (
         <Link
           href={`/movies/${review.movie.id}`}
-          className="flex items-center gap-3 pb-3.5 mb-3.5 border-b border-slate-800/80 group/movie"
+          className={`flex items-center gap-3 pb-3.5 mb-3.5 border-b group/movie ${dividerClass}`}
         >
-          <div className="w-10 h-14 rounded-lg overflow-hidden bg-slate-900 border border-slate-700 shrink-0 shadow-sm">
+          <div
+            className={`w-10 h-14 rounded-lg overflow-hidden bg-slate-900 shrink-0 shadow-sm ${
+              editorial ? "ring-1 ring-white/10" : "border border-slate-700"
+            }`}
+          >
             <MoviePoster
               src={review.movie.poster}
               title={review.movie.title}
               year={review.movie.year}
+              sizes="40px"
               className="w-full h-full object-cover group-hover/movie:scale-105 transition-transform"
             />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1">
+            <span
+              className={`text-[10px] font-bold uppercase flex items-center gap-1 ${
+                editorial
+                  ? "tracking-[0.18em] text-indigo-300/80"
+                  : "tracking-wider text-indigo-400"
+              }`}
+            >
               <Film className="w-3 h-3" /> Película reseñada
             </span>
-            <h4 className="text-sm sm:text-base font-black text-white group-hover/movie:text-indigo-400 transition-colors truncate">
+            <h4
+              className={`text-sm sm:text-base font-black text-white transition-colors truncate ${
+                editorial
+                  ? "group-hover/movie:text-indigo-200"
+                  : "group-hover/movie:text-indigo-400"
+              }`}
+            >
               {review.movie.title}{" "}
               <span className="text-xs font-semibold text-slate-400">({review.movie.year})</span>
             </h4>
@@ -185,22 +206,36 @@ export default function ReviewCard({
           <UserAvatar
             src={review.user.avatar}
             name={review.user.name}
-            className="w-10 h-10 text-sm border border-slate-700 group-hover:border-indigo-400 transition-colors"
+            className={`w-10 h-10 text-sm border transition-colors ${
+              editorial
+                ? "border-white/10 group-hover:border-indigo-300/60"
+                : "border-slate-700 group-hover:border-indigo-400"
+            }`}
           />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">
+              <span
+                className={`text-sm font-bold text-white transition-colors ${
+                  editorial ? "group-hover:text-indigo-200" : "group-hover:text-indigo-400"
+                }`}
+              >
                 {review.user.name}
               </span>
             </div>
-            <span className="text-xs text-slate-500">@{review.user.username} · {timeAgo(review.createdAt)}</span>
+            <span className="text-xs text-psiko-muted">@{review.user.username} · {timeAgo(review.createdAt)}</span>
           </div>
         </Link>
 
         {/* Rating given by this user */}
         {review.userRating != null && review.userRating > 0 && (
-          <div className="flex items-center gap-1 bg-amber-500/10 px-2.5 py-1 rounded-xl border border-amber-500/20 text-amber-400 text-xs font-bold shrink-0">
-            <Star className="w-3.5 h-3.5 fill-amber-400" />
+          <div
+            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-bold shrink-0 ${
+              editorial
+                ? "rounded-lg border border-amber-300/15 bg-amber-300/[0.06] text-amber-200/90"
+                : "rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-400"
+            }`}
+          >
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
             <span>{review.userRating}</span>
           </div>
         )}
@@ -213,7 +248,11 @@ export default function ReviewCard({
             <textarea
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500 min-h-[100px]"
+              className={
+                editorial
+                  ? "min-h-[100px] w-full rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-sm text-slate-100 focus:border-indigo-400/50 focus:outline-none"
+                  : "w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500 min-h-[100px]"
+              }
             />
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
@@ -221,7 +260,11 @@ export default function ReviewCard({
                   type="checkbox"
                   checked={editSpoiler}
                   onChange={(e) => setEditSpoiler(e.target.checked)}
-                  className="rounded border-slate-700 text-indigo-600 focus:ring-indigo-500"
+                  className={
+                    editorial
+                      ? "h-4 w-4 rounded accent-indigo-500"
+                      : "rounded border-slate-700 text-indigo-600 focus:ring-indigo-500"
+                  }
                 />
                 Contiene spoilers
               </label>
@@ -230,7 +273,7 @@ export default function ReviewCard({
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
-                  className="px-3 py-1.5 text-xs text-slate-400 hover:text-white rounded-lg flex items-center gap-1"
+                  className="px-3 py-1.5 text-xs text-slate-400 hover:text-white rounded-lg flex items-center gap-1 transition-colors"
                 >
                   <X className="w-3.5 h-3.5" /> Cancelar
                 </button>
@@ -238,7 +281,11 @@ export default function ReviewCard({
                   type="button"
                   onClick={handleSaveEdit}
                   disabled={savingEdit}
-                  className="px-3 py-1.5 bg-indigo-600 text-white font-semibold text-xs rounded-lg hover:bg-indigo-500 flex items-center gap-1"
+                  className={
+                    editorial
+                      ? "px-3 py-1.5 bg-amber-50 text-psiko-darker font-bold text-xs rounded-lg hover:bg-white flex items-center gap-1 transition-colors disabled:opacity-50"
+                      : "px-3 py-1.5 bg-indigo-600 text-white font-semibold text-xs rounded-lg hover:bg-indigo-500 flex items-center gap-1"
+                  }
                 >
                   <Check className="w-3.5 h-3.5" /> Guardar
                 </button>
@@ -251,12 +298,24 @@ export default function ReviewCard({
       </div>
 
       {/* Actions Toolbar */}
-      <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+      <div
+        className={`mt-4 pt-3.5 border-t flex items-center justify-between text-xs ${
+          editorial ? "border-white/[0.06] text-psiko-muted" : "border-slate-800/80 text-slate-400"
+        }`}
+      >
         <div className="flex items-center gap-4">
           <button
+            type="button"
             onClick={handleLike}
+            aria-pressed={hasLiked}
             className={`flex items-center gap-1.5 font-semibold transition-colors ${
-              hasLiked ? "text-rose-500" : "hover:text-white"
+              hasLiked
+                ? editorial
+                  ? "text-rose-300"
+                  : "text-rose-500"
+                : editorial
+                  ? "hover:text-slate-200"
+                  : "hover:text-white"
             }`}
           >
             <ThumbsUp className={`w-4 h-4 ${hasLiked ? "fill-rose-500 text-rose-500" : ""}`} />
@@ -264,8 +323,11 @@ export default function ReviewCard({
           </button>
 
           <button
+            type="button"
             onClick={() => setIsReplying(!isReplying)}
-            className="flex items-center gap-1.5 hover:text-white transition-colors"
+            className={`flex items-center gap-1.5 transition-colors ${
+              editorial ? "hover:text-slate-200" : "hover:text-white"
+            }`}
           >
             <MessageCircle className="w-4 h-4" />
             <span>{replies.length} {replies.length === 1 ? "respuesta" : "respuestas"}</span>
@@ -275,19 +337,25 @@ export default function ReviewCard({
         {/* Edit / Delete actions for author */}
         {isOwner && (
           <div className="flex items-center gap-2">
-            {isOwner && (
-              <button
-                onClick={() => setIsEditing(!isEditing)}
-                className="p-1 hover:text-indigo-400 transition-colors"
-                title="Editar opinión"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-            )}
             <button
+              type="button"
+              onClick={() => setIsEditing(!isEditing)}
+              className={`p-1 rounded-md transition-colors ${
+                editorial ? "hover:bg-white/[0.05] hover:text-indigo-200" : "hover:text-indigo-400"
+              }`}
+              title="Editar opinión"
+              aria-label="Editar opinión"
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={handleDelete}
-              className="p-1 hover:text-rose-400 transition-colors"
+              className={`p-1 rounded-md transition-colors ${
+                editorial ? "hover:bg-white/[0.05] hover:text-rose-300" : "hover:text-rose-400"
+              }`}
               title="Eliminar opinión"
+              aria-label="Eliminar opinión"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -303,12 +371,21 @@ export default function ReviewCard({
             value={replyContent}
             onChange={(e) => setReplyContent(e.target.value)}
             placeholder="Escribe una respuesta a esta opinión..."
-            className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+            className={
+              editorial
+                ? "flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-white placeholder-psiko-muted focus:border-indigo-400/50 focus:outline-none"
+                : "flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+            }
           />
           <button
             type="submit"
             disabled={submittingReply || !replyContent.trim()}
-            className="px-3 py-2 bg-indigo-600 text-white font-semibold rounded-xl text-xs hover:bg-indigo-500 disabled:opacity-50 flex items-center gap-1"
+            className={
+              editorial
+                ? "px-3 py-2 bg-amber-50 text-psiko-darker font-bold rounded-lg text-xs hover:bg-white disabled:opacity-50 flex items-center gap-1 transition-colors"
+                : "px-3 py-2 bg-indigo-600 text-white font-semibold rounded-xl text-xs hover:bg-indigo-500 disabled:opacity-50 flex items-center gap-1"
+            }
+            aria-label="Enviar respuesta"
           >
             <Send className="w-3.5 h-3.5" />
           </button>
@@ -317,15 +394,36 @@ export default function ReviewCard({
 
       {/* Replies list */}
       {replies.length > 0 && (
-        <div className="mt-3 pl-4 border-l-2 border-slate-800 space-y-2.5 pt-1">
+        <div
+          className={
+            editorial
+              ? "mt-4 pl-4 border-l border-white/[0.07] space-y-3 pt-1"
+              : "mt-3 pl-4 border-l-2 border-slate-800 space-y-2.5 pt-1"
+          }
+        >
           {replies.map((reply) => (
-            <div key={reply.id} className="text-xs bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/80">
-              <div className="flex items-center gap-2 mb-1">
-                <CornerDownRight className="w-3 h-3 text-slate-500" />
+            <div
+              key={reply.id}
+              className={
+                editorial
+                  ? "text-xs"
+                  : "text-xs bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/80"
+              }
+            >
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1">
+                <CornerDownRight className="w-3 h-3 text-psiko-muted" />
                 <span className="font-semibold text-white">{reply.user.name}</span>
-                <span className="text-[10px] text-slate-500">@{reply.user.username} · {timeAgo(reply.createdAt)}</span>
+                <span className="text-[10px] text-psiko-muted">@{reply.user.username} · {timeAgo(reply.createdAt)}</span>
               </div>
-              <p className="text-slate-300 pl-5 leading-relaxed">{reply.content}</p>
+              <p
+                className={
+                  editorial
+                    ? "text-[12.5px] text-slate-300/90 leading-relaxed"
+                    : "text-slate-300 pl-5 leading-relaxed"
+                }
+              >
+                {reply.content}
+              </p>
             </div>
           ))}
         </div>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { reviewSchema } from "@/lib/validations";
@@ -87,6 +88,8 @@ export async function PUT(
       }),
     ]);
 
+    revalidateTag("reviews");
+
     return NextResponse.json({
       success: true,
       review: {
@@ -143,6 +146,9 @@ export async function DELETE(
     await prisma.review.delete({
       where: { id: params.id },
     });
+
+    revalidateTag("reviews");
+    revalidateTag("home-users");
 
     return NextResponse.json({ success: true });
   } catch (error) {

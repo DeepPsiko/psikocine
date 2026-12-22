@@ -2,13 +2,21 @@ import React from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
-import { findCurrentSaturdayEvent, formatSaturdayEvent } from "@/lib/saturday";
+import { getCurrentSaturdayEvent } from "@/lib/saturday";
 import SaturdayHero from "@/components/SaturdayHero";
-import MovieCard from "@/components/MovieCard";
+import MovieCard, { type MovieCardData } from "@/components/MovieCard";
 import ReviewCard from "@/components/ReviewCard";
 import UserAvatar from "@/components/UserAvatar";
+import { getHomeCatalogue } from "@/lib/home-catalogue";
+import {
+  getHomeReviews,
+  getHomeTopUsers,
+  getPastSaturdayEvents,
+} from "@/lib/home-data";
 import { ArrowRight, Film } from "lucide-react";
-import { MovieItem, SaturdayEventItem, ReviewItem } from "@/types";
+import { ReviewItem } from "@/types";
+
+export const dynamic = "force-dynamic";
 
 function SectionHeader({
   eyebrow,
@@ -59,72 +67,27 @@ function SectionHeader({
   );
 }
 
-export const revalidate = 0; // Dynamic data
-
 export default async function HomePage() {
   const currentUser = await getSessionUser();
   const userId = currentUser?.id ?? null;
 
-  // All independent data is fetched in parallel to minimize round-trips.
+  // Public catalogue data is cached and revalidated on demand; user-specific
+  // flags are always fetched fresh and never stored in shared caches.
   const [
-    rawSaturday,
-    rawPastSaturdays,
-    rawMovies,
-    ratingStats,
-    reviewStats,
+    saturdayEvent,
+    pastSaturdayEvents,
+    catalogue,
     userFavorites,
     userWatchlists,
-    rawReviews,
-    rawUsers,
+    homeReviews,
+    userReviewLikes,
+    topUsers,
   ] = await Promise.all([
     // 1. Active/scheduled Saturday event, or latest finished one
-    findCurrentSaturdayEvent(),
-    // Previous Saturday picks (shown in the hero while there is no confirmed movie)
-    prisma.saturdayEvent.findMany({
-      where: {
-        winnerMovieId: { not: null },
-        status: { in: ["FINISHED", "ENDED"] },
-      },
-      orderBy: { date: "desc" },
-      take: 11,
-      select: {
-        id: true,
-        winnerMovie: {
-          select: { id: true, title: true, poster: true, year: true },
-        },
-      },
-    }),
-    // 2. Movies with minimal scalar fields (aggregates are queried separately)
-    prisma.movie.findMany({
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        title: true,
-        originalTitle: true,
-        year: true,
-        description: true,
-        poster: true,
-        backdrop: true,
-        duration: true,
-        director: true,
-        cast: true,
-        country: true,
-        trailerUrl: true,
-        createdAt: true,
-        genres: {
-          select: { genre: { select: { id: true, name: true, slug: true } } },
-        },
-      },
-    }),
-    prisma.rating.groupBy({
-      by: ["movieId"],
-      _count: { _all: true },
-      _sum: { value: true },
-    }),
-    prisma.review.groupBy({
-      by: ["movieId"],
-      _count: { _all: true },
-    }),
+    getCurrentSaturdayEvent(userId),
+    // Previous Saturday picks (the rail displays up to three)
+    getPastSaturdayEvents(),
+    getHomeCatalogue(),
     userId
       ? prisma.favorite.findMany({
           where: { userId },
@@ -137,163 +100,44 @@ export default async function HomePage() {
           select: { movieId: true, isWatched: true },
         })
       : Promise.resolve([] as { movieId: string; isWatched: boolean }[]),
-    // 3. Recent Reviews
-    prisma.review.findMany({
-      where: { isHidden: false },
-      take: 4,
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        content: true,
-        hasSpoiler: true,
-        isHidden: true,
-        userId: true,
-        movieId: true,
-        createdAt: true,
-        user: {
-          select: { id: true, name: true, username: true, avatar: true, role: true },
-        },
-        movie: {
-          select: { id: true, title: true, poster: true, year: true },
-        },
-        likes: { where: { userId: userId ?? "" }, select: { id: true } },
-        _count: { select: { likes: true } },
-        replies: {
-          select: {
-            id: true,
-            content: true,
-            userId: true,
-            reviewId: true,
-            createdAt: true,
-            user: { select: { id: true, name: true, username: true, avatar: true } },
-          },
-        },
-      },
-    }),
-    // 4. Top Psikos Members ranking
-    prisma.user.findMany({
-      where: { isBlocked: false },
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        avatar: true,
-        role: true,
-        _count: { select: { ratings: true, reviews: true, favorites: true } },
-      },
-    }),
+    // 2. Recent Reviews
+    getHomeReviews(),
+    userId
+      ? prisma.reviewLike.findMany({
+          where: { userId },
+          select: { reviewId: true },
+        })
+      : Promise.resolve([] as { reviewId: string }[]),
+    // 3. Top Psikos Members ranking
+    getHomeTopUsers(),
   ]);
 
-  const saturdayEvent: SaturdayEventItem | null = rawSaturday
-    ? formatSaturdayEvent(rawSaturday, userId)
-    : null;
-
-  const pastMovies = rawPastSaturdays
-    .filter((s) => s.winnerMovie && s.id !== rawSaturday?.id)
-    .slice(0, 10)
+  const pastMovies = pastSaturdayEvents
+    .filter((s) => s.id !== saturdayEvent?.id)
     .flatMap((s) => (s.winnerMovie ? [s.winnerMovie] : []))
-    .filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i);
+    .filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i)
+    .slice(0, 10);
 
-  const ratingStatsByMovie = new Map(ratingStats.map((s) => [s.movieId, s]));
-  const reviewCountByMovie = new Map(
-    reviewStats.map((s) => [s.movieId, s._count._all])
-  );
   const favoriteMovieIds = new Set(userFavorites.map((f) => f.movieId));
   const watchlistByMovie = new Map(userWatchlists.map((w) => [w.movieId, w.isWatched]));
 
-  const allMovies: MovieItem[] = rawMovies.map((m) => {
-    const stat = ratingStatsByMovie.get(m.id);
-    const ratingCount = stat?._count._all ?? 0;
-    const totalScore = stat?._sum.value ?? 0;
-    const averageRating = ratingCount > 0 ? Number((totalScore / ratingCount).toFixed(1)) : 0;
-    const isFavorite = currentUser ? favoriteMovieIds.has(m.id) : false;
-    const inWatchlist = currentUser ? watchlistByMovie.has(m.id) : false;
-    const isWatched = currentUser ? watchlistByMovie.get(m.id) || false : false;
-
-    return {
-      id: m.id,
-      title: m.title,
-      originalTitle: m.originalTitle,
-      year: m.year,
-      description: m.description,
-      poster: m.poster,
-      backdrop: m.backdrop,
-      duration: m.duration,
-      director: m.director,
-      cast: m.cast,
-      country: m.country,
-      trailerUrl: m.trailerUrl,
-      createdAt: m.createdAt.toISOString(),
-      genres: m.genres.map((g) => ({
-        id: g.genre.id,
-        name: g.genre.name,
-        slug: g.genre.slug,
-      })),
-      averageRating,
-      ratingCount,
-      reviewCount: reviewCountByMovie.get(m.id) ?? 0,
-      isFavorite,
-      inWatchlist,
-      isWatched,
-    };
-  });
-
-  // Popular movies (ratingCount desc)
-  const popularMovies = [...allMovies]
-    .sort((a, b) => b.ratingCount - a.ratingCount || b.averageRating - a.averageRating)
-    .slice(0, 6);
-
-  // Top rated movies (averageRating desc, min 1 rating)
-  const topRatedMovies = [...allMovies]
-    .filter((m) => m.ratingCount > 0)
-    .sort((a, b) => b.averageRating - a.averageRating || b.ratingCount - a.ratingCount)
-    .slice(0, 6);
-
-  // Recently added movies
-  const recentMovies = [...allMovies].slice(0, 6);
-
-  const recentReviews: (ReviewItem & { movie: { id: string; title: string; poster: string; year: number } })[] =
-    rawReviews.map((r) => ({
-      id: r.id,
-      content: r.content,
-      hasSpoiler: r.hasSpoiler,
-      isHidden: r.isHidden,
-      userId: r.userId,
-      movieId: r.movieId,
-      createdAt: r.createdAt.toISOString(),
-      user: r.user,
-      movie: r.movie,
-      likesCount: r._count.likes,
-      hasLiked: currentUser ? r.likes.length > 0 : false,
-      replies: r.replies.map((rep) => ({
-        id: rep.id,
-        content: rep.content,
-        userId: rep.userId,
-        reviewId: rep.reviewId,
-        createdAt: rep.createdAt.toISOString(),
-        user: rep.user,
-      })),
+  const withUserFlags = (movies: MovieCardData[]): MovieCardData[] =>
+    movies.map((movie) => ({
+      ...movie,
+      isFavorite: currentUser ? favoriteMovieIds.has(movie.id) : false,
+      isWatched: currentUser ? watchlistByMovie.get(movie.id) || false : false,
     }));
 
-  const topUsers = rawUsers
-    .map((u) => {
-      const ratedCount = u._count.ratings;
-      const reviewsCount = u._count.reviews;
-      const favoritesCount = u._count.favorites;
-      return {
-        id: u.id,
-        name: u.name,
-        username: u.username,
-        avatar: u.avatar,
-        role: u.role,
-        ratedCount,
-        reviewsCount,
-        favoritesCount,
-        activityScore: ratedCount * 2 + reviewsCount * 3 + favoritesCount,
-      };
-    })
-    .sort((a, b) => b.activityScore - a.activityScore)
-    .slice(0, 5);
+  const popularMovies = withUserFlags(catalogue.popular);
+  const topRatedMovies = withUserFlags(catalogue.topRated);
+  const recentMovies = withUserFlags(catalogue.recent);
+
+  const likedReviewIds = new Set(userReviewLikes.map((like) => like.reviewId));
+  const recentReviews: (ReviewItem & { movie: { id: string; title: string; poster: string; year: number } })[] =
+    homeReviews.map((r) => ({
+      ...r,
+      hasLiked: currentUser ? likedReviewIds.has(r.id) : false,
+    }));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
@@ -413,13 +257,13 @@ export default async function HomePage() {
                       <p className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors">
                         {u.name}
                       </p>
-                      <p className="text-xs text-slate-500">@{u.username}</p>
+                      <p className="text-xs text-psiko-muted">@{u.username}</p>
                     </div>
                   </div>
 
                   <div className="text-right">
                     <p className="text-xs font-bold text-indigo-400">{u.ratedCount} votos</p>
-                    <p className="text-[10px] text-slate-500">{u.reviewsCount} opiniones</p>
+                    <p className="text-[10px] text-psiko-muted">{u.reviewsCount} opiniones</p>
                   </div>
                 </Link>
               );

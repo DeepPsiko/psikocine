@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { getMoviesList } from "@/lib/movie-list";
+import { NO_STORE_HEADERS } from "@/lib/cache";
+import { storeImageAsset } from "@/lib/blob-storage";
 import { movieSchema } from "@/lib/validations";
 
 export async function GET(req: Request) {
@@ -29,7 +33,7 @@ export async function GET(req: Request) {
       sort,
     });
 
-    return NextResponse.json({ movies });
+    return NextResponse.json({ movies }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error("Get movies error:", error);
     return NextResponse.json(
@@ -56,6 +60,19 @@ export async function POST(req: Request) {
     }
 
     const { genres, ...movieData } = parsed.data;
+    const assetBase = randomUUID();
+
+    // Persist uploaded images in Blob storage and keep only their URLs in DB.
+    const [poster, backdrop] = await Promise.all([
+      storeImageAsset(movieData.poster, `movies/${assetBase}/poster`),
+      storeImageAsset(movieData.backdrop ?? null, `movies/${assetBase}/backdrop`),
+    ]);
+    if (!poster) {
+      return NextResponse.json(
+        { error: "El póster es obligatorio" },
+        { status: 400 }
+      );
+    }
 
     // Connect or create genres
     const genreConnections = [];
@@ -75,6 +92,8 @@ export async function POST(req: Request) {
     const movie = await prisma.movie.create({
       data: {
         ...movieData,
+        poster,
+        backdrop,
         genres: {
           create: genreConnections,
         },
@@ -83,6 +102,8 @@ export async function POST(req: Request) {
         genres: { include: { genre: true } },
       },
     });
+
+    revalidateTag("movie-catalog");
 
     return NextResponse.json({ success: true, movie }, { status: 201 });
   } catch (error) {

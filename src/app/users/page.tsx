@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Descubre los perfiles y gustos cinéfilos de todos los miembros del grupo Psikos.",
 };
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function UsersPage() {
   const [users, ratingStats, watchedStats] = await Promise.all([
@@ -76,13 +76,14 @@ export default async function UsersPage() {
                   <UserAvatar
                     src={user.avatar}
                     name={user.name}
-                    className="h-14 w-14 text-lg ring-1 ring-white/10 transition-all group-hover:ring-indigo-400/50"
+                    size="lg"
+                    className="ring-1 ring-white/10 transition-all group-hover:ring-indigo-400/50"
                   />
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-bold text-white transition-colors group-hover:text-indigo-200">
                       {user.name}
                     </h3>
-                    <p className="text-xs text-slate-500">@{user.username}</p>
+                    <p className="text-xs text-psiko-muted">@{user.username}</p>
                   </div>
                 </div>
 
@@ -97,19 +98,19 @@ export default async function UsersPage() {
               <div className="mt-5 grid grid-cols-4 gap-2 border-t border-white/[0.05] pt-4 text-xs">
                 <div>
                   <p className="font-black tabular-nums text-white">{ratingCount}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-500">Votos</p>
+                  <p className="mt-0.5 text-[10px] text-psiko-muted">Votos</p>
                 </div>
                 <div>
                   <p className="font-black tabular-nums text-white">{watchedCount}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-500">Vistas</p>
+                  <p className="mt-0.5 text-[10px] text-psiko-muted">Vistas</p>
                 </div>
                 <div>
                   <p className="font-black tabular-nums text-white">{user._count.reviews}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-500">Reseñas</p>
+                  <p className="mt-0.5 text-[10px] text-psiko-muted">Reseñas</p>
                 </div>
                 <div>
                   <p className="font-black tabular-nums text-slate-200">{avgRating}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-500">Promedio</p>
+                  <p className="mt-0.5 text-[10px] text-psiko-muted">Promedio</p>
                 </div>
               </div>
             </Link>

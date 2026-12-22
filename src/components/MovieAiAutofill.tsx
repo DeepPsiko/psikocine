@@ -126,10 +126,10 @@ export default function MovieAiAutofill({ onAutofill }: MovieAiAutofillProps) {
                     }}
                     placeholder="ej. Avengers 2012, Inception..."
                     disabled={loading}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition-all"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-psiko-muted focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition-all"
                   />
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-psiko-muted">
                   La IA completará los datos de la ficha excepto las imágenes.
                 </p>
               </div>

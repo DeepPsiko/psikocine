@@ -146,7 +146,7 @@ export default function Navbar({ initialUser }: NavbarProps) {
                       className={`text-[9.5px] font-bold uppercase tracking-[0.2em] transition-colors duration-200 ${
                         isActive
                           ? "text-indigo-200"
-                          : "text-slate-500 hover:text-slate-200"
+                          : "text-psiko-muted hover:text-slate-200"
                       }`}
                     >
                       {link.label}
